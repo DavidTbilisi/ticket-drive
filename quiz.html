@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket Drive — მართვის მოწმობის ბილეთები</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.4 system-ui, sans-serif; background: #1d2b1f; color: #eee;
+         display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; padding: 12px; }
+  #panel { width: min(520px, 100%); }
+  #bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+  select { max-width: 100%; font: inherit; padding: 4px; }
+  #q { font-size: 18px; margin: 12px 0; }
+  #img { max-width: 100%; max-height: 240px; display: block; background: #fff; border-radius: 6px; }
+  ol { padding: 0; list-style: none; }
+  li { margin: 6px 0; padding: 8px 10px; border-radius: 6px; background: #2c3e2f; border-left: 10px solid;
+       cursor: pointer; }
+  li.correct { background: #1e6b34; }
+  li.wrong { background: #8a2323; }
+  li b { margin-right: 6px; }
+  #msg { min-height: 1.5em; font-weight: bold; }
+  canvas { background: #3a7d44; border-radius: 8px; height: min(640px, 90vh); max-width: 100%; touch-action: none; }
+  #pads { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+  #pads button { font-size: 28px; width: 72px; height: 56px; }
+  button { font: inherit; padding: 6px 12px; cursor: pointer; }
+  kbd { background: #444; padding: 0 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <div id="bar">
+    <a href="index.html" style="color:#9fd">🚗 თავისუფალი სვლა</a>
+    <select id="cat"></select>
+    <span id="stats"></span>
+  </div>
+  <div id="q"></div>
+  <img id="img" alt="">
+  <ol id="answers"></ol>
+  <div id="msg"></div>
+  <p style="font-size:13px;opacity:.7">
+    <kbd>←</kbd><kbd>→</kbd> or <kbd>1</kbd>–<kbd>4</kbd> change lane · hold <kbd>↑</kbd>/<kbd>Space</kbd> to drive ·
+    drive through the gate with the correct answer · <kbd>Enter</kbd> next after a mistake
+  </p>
+</div>
+<div>
+  <canvas id="road" width="400" height="640"></canvas>
+  <div id="pads"><button data-k="ArrowLeft">◀</button><button data-k="ArrowUp">▲</button><button data-k="ArrowRight">▶</button></div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

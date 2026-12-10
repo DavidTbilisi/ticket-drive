@@ -1,0 +1,37 @@
+// node rules.test.mjs — self-check of the free-drive rules
+import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { RULES, spawn, tick } from './rules.js';
+
+const ids = new Set(JSON.parse(readFileSync(new URL('tickets.json', import.meta.url))).map(t => t.id));
+for (const [k, r] of Object.entries(RULES)) for (const id of r.tickets) assert(ids.has(id), `${k}: ticket ${id} missing`);
+
+// drive at constant speed from pos 0 past the event; return all results
+function run(ev, v, stopAt) {
+  const out = []; let pos = 0, dt = 0.05;
+  for (let i = 0; i < 2000 && pos < (ev.end ?? ev.y) + 10; i++) {
+    const speed = stopAt != null && pos >= stopAt && i < 400 ? 0 : v; // wait 20s at stopAt
+    const prev = pos; pos += speed * 6 * dt;
+    const r = tick(ev, prev, pos, speed, dt); if (r) out.push(r);
+  }
+  return out;
+}
+
+const red = spawn('light', 500, () => 6.5 / 9.5); // red for the first 4 s
+assert.deepEqual(run(red, 60), ['fine']);
+assert.deepEqual(run(spawn('light', 500, () => 0), 60), ['ok']); // green
+
+assert.deepEqual(run(spawn('stop', 500), 40), ['fine']);
+assert.deepEqual(run(spawn('stop', 500), 40, 420), ['ok']);
+
+assert.deepEqual(run(spawn('zebra', 500), 60), ['fine']);
+assert.deepEqual(run(spawn('zebra', 500), 60, 400), ['ok']);
+
+assert.deepEqual(run(spawn('rail', 500), 60), ['fine']);
+assert.deepEqual(run(spawn('rail', 500), 60, 400), ['ok']);
+
+const sp = spawn('speed', 500, () => 0); // 40 zone
+assert.deepEqual(run(sp, 60), ['fine']);
+assert.match(RULES.speed.text(sp), /40.*60/);
+assert.deepEqual(run(spawn('speed', 500, () => 0), 40), ['ok']);
+console.log('rules ok');
