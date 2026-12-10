@@ -17,9 +17,17 @@
   #ticket img { max-width: 100%; max-height: 240px; display: block; background: #fff; border-radius: 6px; }
   #ticket li { margin: 4px 0; padding: 6px 8px; border-radius: 6px; background: #3a4f3d; }
   #ticket li.correct { background: #1e6b34; }
-  canvas { background: #3a7d44; border-radius: 8px; height: min(640px, 90vh); max-width: 100%; touch-action: none; }
-  #pads { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
-  #pads button { font-size: 28px; width: 64px; height: 56px; }
+  canvas { background: #3a7d44; border-radius: 8px; height: min(640px, 90vh); max-width: 100%; touch-action: none; object-fit: contain; }
+  #pads { display: flex; justify-content: space-between; margin-top: 8px; }
+  #pads span { display: flex; gap: 8px; }
+  #pads button { font-size: 28px; width: 72px; height: 64px; touch-action: none; user-select: none;
+                 -webkit-user-select: none; -webkit-touch-callout: none; }
+  @media (max-width: 900px) { /* phone: road + buttons fill the screen, panel below */
+    body { padding: 6px; gap: 8px; }
+    #game { order: -1; width: 100%; text-align: center; }
+    canvas { height: min(calc(100svh - 92px), calc((100vw - 12px) * 1.6)); } /* keep 400:640 */
+    #pads button { width: 22vw; max-width: 96px; height: 72px; }
+  }
   kbd { background: #444; padding: 0 4px; border-radius: 3px; }
 </style>
 </head>
@@ -35,11 +43,11 @@
   <div id="ticket" hidden></div>
   <div id="fines"></div>
 </div>
-<div>
+<div id="game">
   <canvas id="road" width="400" height="640"></canvas>
   <div id="pads">
-    <button data-k="ArrowLeft">◀</button><button data-k="ArrowDown">■</button>
-    <button data-k="ArrowUp">▲</button><button data-k="ArrowRight">▶</button>
+    <span><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button></span>
+    <span><button data-k="ArrowDown">■</button><button data-k="ArrowUp">▲</button></span>
   </div>
 </div>
 <script type="module" src="drive.js"></script>

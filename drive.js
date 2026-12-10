@@ -7,7 +7,7 @@ const ctx = $('road').getContext('2d');
 const tickets = new Map((await (await fetch('tickets.json')).json()).map(t => [t.id, t]));
 const boxes = JSON.parse(localStorage.getItem('td-boxes') || '{}'); // shared with quiz mode
 
-let v = 0, pos = 0, carX = 280, nextY = 900, events = [], score = 0, fines = 0, clean = 0, flash = 0, toast = 0;
+let v = 0, pos = 0, carX = 280, nextY = 900, events = [], score = 0, fines = 0, clean = 0, flash = 0, toast = 0, toastText = '', toastRGB = '';
 const keys = new Set();
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
@@ -16,6 +16,7 @@ function stats() { $('score').textContent = `ქულა ${score} · ჯარ�
 function fine(ev) {
   const r = RULES[ev.type];
   score -= r.fine; fines++; flash = 0.6;
+  toast = 1.2; toastText = `−${r.fine}`; toastRGB = '255,90,80'; // on phones the fine cards are below the road
   for (const id of r.tickets) boxes[id] = 0; // quiz mode will show these first
   localStorage.setItem('td-boxes', JSON.stringify(boxes));
   const div = document.createElement('div');
@@ -45,8 +46,9 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys.delete(e.key));
 for (const b of document.querySelectorAll('#pads button')) {
   b.onpointerdown = () => keys.add(b.dataset.k);
-  b.onpointerup = b.onpointerleave = () => keys.delete(b.dataset.k);
+  b.onpointerup = b.onpointerleave = b.onpointercancel = () => keys.delete(b.dataset.k);
 }
+$('pads').oncontextmenu = e => e.preventDefault(); // long-press would open a menu instead of holding gas
 
 function update(dt) {
   const brake = keys.has('ArrowDown') || keys.has(' ');
@@ -65,7 +67,7 @@ function update(dt) {
   for (const ev of events) {
     const r = tick(ev, prev, pos, v, dt);
     if (r === 'fine') fine(ev);
-    if (r === 'ok') { score += 10; clean++; toast = 0.8; stats(); }
+    if (r === 'ok') { score += 10; clean++; toast = 0.8; toastText = '✓ +10'; toastRGB = '48,209,88'; stats(); }
   }
   events = events.filter(e => (e.end ?? e.y) - pos > -800);
 }
@@ -140,7 +142,7 @@ function draw() {
   ctx.fillStyle = zone && v > zone.limit + 5 ? '#ff6b5b' : '#fff'; ctx.font = 'bold 22px system-ui'; ctx.textAlign = 'left';
   ctx.fillText(`${Math.round(v)} კმ/სთ`, 16, 36);
   if (zone) sign(150, 28, '#fff', '#d0021b', zone.limit);
-  if (toast) { ctx.fillStyle = `rgba(48,209,88,${toast})`; ctx.font = 'bold 40px system-ui'; ctx.textAlign = 'center'; ctx.fillText('✓ +10', 200, 300); }
+  if (toast) { ctx.fillStyle = `rgba(${toastRGB},${Math.min(1, toast)})`; ctx.font = 'bold 40px system-ui'; ctx.textAlign = 'center'; ctx.fillText(toastText, 200, 300); }
   if (flash) { ctx.fillStyle = `rgba(255,0,0,${flash * 0.5})`; ctx.fillRect(0, 0, W, H); }
 }
 
