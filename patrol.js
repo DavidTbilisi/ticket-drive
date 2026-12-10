@@ -1,5 +1,5 @@
 import { RULES } from './rules.js';
-import { newScene, step } from './traffic.js';
+import { newScene, step, weakest } from './traffic.js';
 import { drawRoad, drawEvent, drawCar } from './draw.js';
 import { esc, links, ticketView } from './ticket.js';
 
@@ -7,7 +7,38 @@ const $ = id => document.getElementById(id);
 const ctx = $('road').getContext('2d');
 const sy = y => 640 - y; // world y (distance from the bottom edge) → screen y
 
-let scene = newScene(), paused = false, picked = null, score = 0, caught = 0, wrong = 0, missed = 0, toast = 0, toastText = '';
+const SHIFT = +new URLSearchParams(location.search).get('shift') || 180; // seconds; patrol.html?shift=60 for a short one
+let scene, paused, picked, score, caught, wrong, missed, innocent, left, shift, toast = 0, toastText = '';
+// all-time record in the browser: best shift score and caught/missed per rule
+const saved = JSON.parse(localStorage.getItem('td-patrol') || '{"best":null,"rules":{}}');
+
+function newShift() {
+  scene = newScene(); paused = false; picked = null; score = caught = wrong = missed = innocent = 0; left = SHIFT; shift = {};
+  $('ask').hidden = true; stats();
+}
+
+// k = 'caught' or 'missed' (a violator that got away or was booked for the wrong rule)
+function count(type, k) {
+  for (const st of [shift, saved.rules]) { st[type] ??= { caught: 0, missed: 0 }; st[type][k]++; }
+  localStorage.setItem('td-patrol', JSON.stringify(saved));
+}
+
+function endShift() {
+  paused = true;
+  const best = saved.best == null || score > saved.best;
+  if (best) saved.best = score;
+  localStorage.setItem('td-patrol', JSON.stringify(saved));
+  const rows = Object.entries(shift).map(([t, { caught: c, missed: m }]) =>
+    `<li>${RULES[t].name}: დაჭერილი ${c} · გაშვებული ${m}</li>`).join('');
+  const weak = (st, label) => { const t = weakest(st, label ? 3 : 1); return t ? `<p>${label || 'ამ ცვლაში'} სუსტი წესი: <b>${RULES[t].name}</b><br>გაიმეორეთ ბილეთები: ${links(RULES[t].tickets)}</p>` : ''; };
+  const html = `<b>⏱ ცვლა დასრულდა.</b> ქულა ${score}${best ? ' — ახალი რეკორდი! 🏆' : ` (რეკორდი ${saved.best})`}<br>` +
+    `უდანაშაულო მძღოლის გაჩერება: ${innocent}` +
+    (rows ? `<ul>${rows}</ul>` : '<p>დამრღვევი არ შეგხვედრიათ.</p>') +
+    (weak(shift) || (rows ? '<p>არცერთი დამრღვევი არ გაგიშვიათ 👏</p>' : '')) + weak(saved.rules, 'ყველა ცვლაში');
+  $('ask').innerHTML = html + '<button id="again">▶ ახალი ცვლა</button>';
+  $('again').onclick = newShift;
+  $('ask').hidden = false;
+}
 
 function stats() { $('score').textContent = `ქულა ${score} · დაჭერილი ${caught} · შეცდომა ${wrong} · გაშვებული ${missed}`; }
 
@@ -32,9 +63,9 @@ function answer(type) {
   const car = picked;
   scene.cars = scene.cars.filter(c => c !== car); // pulled over
   const hit = car.viol.find(v => v.type === type);
-  if (!car.viol.length) { wrong++; result(-30, 'მძღოლს არაფერი დაურღვევია. უდანაშაულო მძღოლი გააჩერეთ.', false); }
-  else if (hit) { caught++; result(50, '✓ სწორია! ' + explain(hit), true); }
-  else { wrong++; result(-20, 'დამრღვევია, მაგრამ სხვა წესი დაარღვია: ' + explain(car.viol[0]), false); }
+  if (!car.viol.length) { wrong++; innocent++; result(-30, 'მძღოლს არაფერი დაურღვევია. უდანაშაულო მძღოლი გააჩერეთ.', false); }
+  else if (hit) { caught++; count(hit.type, 'caught'); result(50, '✓ სწორია! ' + explain(hit), true); }
+  else { wrong++; count(car.viol[0].type, 'missed'); result(-20, 'დამრღვევია, მაგრამ სხვა წესი დაარღვია: ' + explain(car.viol[0]), false); }
 }
 
 $('road').onpointerdown = e => {
@@ -52,9 +83,10 @@ $('road').onpointerdown = e => {
 function update(dt) {
   toast = Math.max(0, toast - dt);
   if (paused) return;
+  if ((left -= dt) <= 0) return endShift();
   for (const car of step(scene, dt)) {
     if (!car.viol.length) continue;
-    missed++; score -= 20; toast = 1.5; toastText = 'გაუშვით დამრღვევი −20'; stats();
+    missed++; count(car.viol[0].type, 'missed'); score -= 20; toast = 1.5; toastText = 'გაუშვით დამრღვევი −20'; stats();
     log(`<b>−20</b> გაუშვით: ${explain(car.viol[0])}`, false);
   }
   if (!scene.left && !scene.cars.length) scene = newScene();
@@ -71,6 +103,10 @@ function draw() {
     ctx.fillStyle = '#fff'; ctx.fillText(Math.round(c.v), c.x + 23, y + 4);
     if (c === picked) { ctx.strokeStyle = '#3498db'; ctx.lineWidth = 3; ctx.strokeRect(c.x - 22, y - 31, 44, 62); }
   }
+  const sec = Math.max(0, Math.ceil(left));
+  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(8, 8, 84, 30);
+  ctx.fillStyle = sec <= 15 ? '#ff6b5b' : '#fff'; ctx.font = 'bold 20px system-ui'; ctx.textAlign = 'left';
+  ctx.fillText(`⏱ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`, 14, 30);
   if (toast) { ctx.fillStyle = `rgba(255,90,80,${Math.min(1, toast)})`; ctx.font = 'bold 24px system-ui'; ctx.textAlign = 'center'; ctx.fillText(toastText, 200, 320); }
 }
 
@@ -80,5 +116,5 @@ function frame(now) {
   draw();
   requestAnimationFrame(frame);
 }
-stats(); ticketView($('ticket'));
+newShift(); ticketView($('ticket'));
 requestAnimationFrame(frame);

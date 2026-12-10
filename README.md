@@ -12,6 +12,8 @@ so ticket mode shows them first.
 railway crossings, speed zones (a radar shows each car's speed) and no-stopping zones; some break a rule. Tap a car to pull it
 over and pick the rule it broke. Catch +50 · wrong rule −20 · innocent driver −30 · violator that got away −20.
 Every result explains the rule and links its tickets.
+A shift lasts 3 minutes and ends with a report: caught/missed per rule, your weakest rule with its tickets,
+best score and all-time weakest rule (saved in the browser).
 
 **Ticket mode** (`quiz.html`): each ticket splits the road into one lane per answer. Steer into the correct lane and drive through its gate.
 

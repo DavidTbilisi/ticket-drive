@@ -1,6 +1,6 @@
 // node traffic.test.mjs — careful AI drivers never break a rule; rule breakers do get caught by the rules
 import assert from 'node:assert';
-import { newScene, step } from './traffic.js';
+import { newScene, step, weakest } from './traffic.js';
 
 function simulate(badRate, scenes = 300) {
   let cars = 0, viol = [], parked = 0;
@@ -21,4 +21,7 @@ assert(good.parked > 20, `careful drivers should park past the zone: ${good.park
 const bad = simulate(1);
 assert(bad.viol.length > bad.cars * 0.3, `too few violations: ${bad.viol.length}/${bad.cars}`);
 for (const t of ['light', 'stop', 'zebra', 'rail', 'speed', 'park']) assert(bad.viol.includes(t), `no ${t} violations`);
+assert.equal(weakest({ light: { caught: 3, missed: 1 }, stop: { caught: 1, missed: 2 } }), 'stop');
+assert.equal(weakest({ light: { caught: 3, missed: 0 } }), null);
+assert.equal(weakest({ light: { caught: 0, missed: 1 }, zebra: { caught: 4, missed: 4 } }, 3), 'zebra'); // light seen once only
 console.log(`traffic ok: ${good.cars} careful cars clean (${good.parked} parked legally), ${bad.viol.length} violations from ${bad.cars} rule breakers`);

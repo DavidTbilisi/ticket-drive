@@ -21,7 +21,8 @@
   canvas { display: block; background: #3a7d44; border-radius: 8px; touch-action: manipulation; cursor: crosshair;
            width: min(400px, calc(100vw - 12px), calc((100svh - 24px) * 0.625)); height: auto; }
   #ask { position: absolute; left: 8px; right: 8px; bottom: 8px; background: rgba(15,25,40,.95); border: 2px solid #3498db;
-         border-radius: 8px; padding: 10px; font-size: 15px; }
+         border-radius: 8px; padding: 10px; font-size: 15px; max-height: 90%; overflow: auto; }
+  #ask ul { margin: 6px 0; padding-left: 20px; }
   #ask button { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 17px; padding: 10px; cursor: pointer; }
   @media (max-width: 900px) { body { padding: 6px; gap: 8px; } #game { order: -1; } }
 </style>
@@ -32,7 +33,7 @@
   <div id="score"></div>
   <p style="font-size:13px;opacity:.7">
     თქვენ პატრული ხართ. უყურეთ მანქანებს: შუქნიშანი, „STOP“, ქვეითები, მატარებელი, სიჩქარე (რადარი მანქანის გვერდით), გაჩერება აკრძალულ ზონაში (ყვითელი ხაზი).
-    დამრღვევს შეეხეთ და აირჩიეთ დარღვევა. დაჭერა +50 · არასწორი დარღვევა −20 · უდანაშაულოს გაჩერება −30 · გაშვებული დამრღვევი −20.
+    ცვლა 3 წუთია, ბოლოს ნახავთ თქვენს სუსტ წესს. დამრღვევს შეეხეთ და აირჩიეთ დარღვევა. დაჭერა +50 · არასწორი დარღვევა −20 · უდანაშაულოს გაჩერება −30 · გაშვებული დამრღვევი −20.
   </p>
   <div id="ticket" hidden></div>
   <div id="log"></div>

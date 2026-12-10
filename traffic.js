@@ -100,3 +100,14 @@ export function step(scene, dt, rnd = Math.random) {
   }
   return gone;
 }
+
+// Rule with the worst miss rate. stats = { type: { caught, missed } }; rules seen fewer than min times are skipped.
+export function weakest(stats, min = 1) {
+  let worst = null, rate = 0;
+  for (const [type, { caught, missed }] of Object.entries(stats)) {
+    const n = caught + missed, r = missed / n;
+    if (n < min || !missed) continue;
+    if (!worst || r > rate || (r === rate && missed > stats[worst].missed)) { worst = type; rate = r; }
+  }
+  return worst;
+}
