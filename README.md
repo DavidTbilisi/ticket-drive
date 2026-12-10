@@ -3,8 +3,12 @@
 Learn the Georgian driving-license tickets (1083 questions) by driving.
 
 **Free drive** (`index.html`): drive an endless road and obey the rules at traffic lights, STOP signs,
-zebra crossings, give-way signs (watch for cars on the main road), speed zones and railway crossings. A violation costs points (game points, not real fines),
-describes what you did wrong and links the tickets that teach that rule.
+zebra crossings, give-way signs (watch for cars on the main road), speed zones and railway crossings. This is the main mode (the installed app opens it):
+you learn from your mistakes, not from answer buttons. A violation costs points (game points, not real fines), freezes the road and shows a lesson:
+what you did wrong, then 2 tickets about that rule with the right answer marked. Each mistake shows the rule's least-seen tickets
+(`lesson` in `rules.js`, counts in localStorage `td-lessons`), so repeated mistakes work through about 200 tickets: the rule's hand-picked tickets,
+then its topic (traffic lights, priority signs, intersections, speed, railway) or every ticket that mentions pedestrians.
+Tap a sign (or the speed sign in the corner) to pause and read what it means (`MEANING` in `drive.js`, tap spots in `signSpots` in `draw.js`).
 Some zebra, railway and give-way crossings are empty: drive on, a needless full stop costs 5 points. Those tickets are reset to box 0,
 so ticket mode shows them first.
 

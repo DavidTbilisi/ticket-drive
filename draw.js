@@ -88,3 +88,11 @@ export function drawEvent(ctx, ev, sy) {
   }
 }
 
+
+// where each event's signs sit on screen (same spots as drawEvent above), for tap-to-explain: [x, y, kind]
+export function signSpots(ev, sy) {
+  const y = sy(ev.y);
+  return { light: [[379, y - 55, 'light']], stop: [[380, y - 30, 'stop']], zebra: [[380, y - 70, 'zebra'], [200, y - 25, 'zebra']],
+    rail: [[380, y - 14, 'rail'], [200, y - 55, 'rail']], yield: [[380, y + 26, 'yield']],
+    speed: [[380, y - 20, 'speed'], [380, sy(ev.end) - 20, 'speedEnd']] }[ev.type] ?? [];
+}

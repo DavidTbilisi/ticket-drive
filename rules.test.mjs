@@ -1,9 +1,9 @@
 // node rules.test.mjs — self-check of the free-drive rules
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { RULES, spawn, tick } from './rules.js';
+import { RULES, spawn, tick, pool, lesson } from './rules.js';
 
-const ids = new Set(JSON.parse(readFileSync(new URL('tickets.json', import.meta.url))).map(t => t.id));
+const all = JSON.parse(readFileSync(new URL('tickets.json', import.meta.url))), ids = new Set(all.map(t => t.id));
 for (const [k, r] of Object.entries(RULES)) for (const id of r.tickets) assert(ids.has(id), `${k}: ticket ${id} missing`);
 
 // drive at constant speed from pos 0 past the event; return all results
@@ -42,4 +42,11 @@ const sp = spawn('speed', 500, () => 0); // 40 zone
 assert.deepEqual(run(sp, 60), ['fine']);
 assert.match(RULES.speed.text(sp), /40.*60/);
 assert.deepEqual(run(spawn('speed', 500, () => 0), 40), ['ok']);
+// lessons after a mistake: linked tickets first, then the least-shown ones
+for (const k of ['light', 'stop', 'zebra', 'speed', 'rail', 'yield']) assert(pool(RULES[k], all).length >= 15, `${k}: small lesson pool`);
+const seen = {};
+assert.deepEqual(lesson(RULES.rail, all, seen).map(t => t.id), [702, 714]);
+for (const t of lesson(RULES.rail, all, seen)) seen[t.id] = 1;
+const next = lesson(RULES.rail, all, seen).map(t => t.id);
+assert.equal(next[0], 720); assert(!next.includes(702) && !next.includes(714));
 console.log('rules ok');

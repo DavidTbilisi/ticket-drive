@@ -16,9 +16,18 @@
   .fine { background: #5a1f1f; border-left: 8px solid #e74c3c; border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
   .fine b { color: #ff8b7b; }
   #ticket { background: #2c3e2f; border-radius: 6px; padding: 10px; margin: 8px 0; }
-  #ticket img { max-width: 100%; max-height: 240px; display: block; background: #fff; border-radius: 6px; }
-  #ticket li { margin: 4px 0; padding: 6px 8px; border-radius: 6px; background: #3a4f3d; }
-  #ticket li.correct { background: #1e6b34; }
+  #game { position: relative; }
+  #lesson { position: absolute; inset: 0; overflow: auto; background: rgba(15,22,16,.96); border-radius: 8px; padding: 12px; text-align: left; }
+  #lesson h2 { margin: 0 0 6px; color: #ff8b7b; }
+  #lesson h2.sign { color: #9fd; }
+  #road { cursor: pointer; }
+  #lesson .card { background: #2c3e2f; border-radius: 6px; padding: 8px 10px; margin: 10px 0; }
+  #lesson img, #ticket img { max-width: 100%; max-height: 240px; display: block; background: #fff; border-radius: 6px; }
+  #lesson li, #ticket li { margin: 4px 0; padding: 6px 8px; border-radius: 6px; background: #3a4f3d; }
+  #lesson li, #ticket li { opacity: .5; }
+  #lesson li.correct, #ticket li.correct { background: #1e6b34; opacity: 1; font-weight: bold; }
+  #go { font-size: 20px; padding: 12px 20px; width: 100%; }
+  .learnt { font-size: 13px; opacity: .7; text-align: center; }
   canvas { background: #3a7d44; border-radius: 8px; height: min(640px, 90vh); max-width: 100%; touch-action: none; object-fit: contain; }
   #pads { display: flex; justify-content: space-between; margin-top: 8px; }
   #pads span { display: flex; gap: 8px; }
@@ -40,13 +49,15 @@
   <p style="font-size:13px;opacity:.7">
     <kbd>↑</kbd> გაზი · <kbd>↓</kbd>/<kbd>Space</kbd> მუხრუჭი · <kbd>←</kbd><kbd>→</kbd> საჭე.
     დაიცავით წესები: შუქნიშანი, „STOP“, ქვეითთა გადასასვლელი, სიჩქარე, რკინიგზა.
-    დარღვევისას მიიღებთ ჯარიმას და ბილეთის ბმულს.
+    დააჭირეთ ნიშანს, რომ გაიგოთ მისი მნიშვნელობა.
+    შეცდომისას თამაში ჩერდება და გაჩვენებთ ამ წესის ბილეთებს სწორი პასუხით.
     ცარიელ გადასასვლელზე ნუ გაჩერდებით: ზედმეტი გაჩერება −5.
   </p>
   <div id="ticket" hidden></div>
   <div id="fines"></div>
 </div>
 <div id="game">
+  <div id="lesson" hidden></div>
   <canvas id="road" width="400" height="640"></canvas>
   <div id="pads">
     <span><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button></span>

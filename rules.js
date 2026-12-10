@@ -1,21 +1,23 @@
 // Road events for free-drive mode. Pure logic (no DOM) so rules.test.mjs can check it.
 export const ROAD_L = 40, ROAD_R = 360, PX_PER_KMH = 6, LIGHT_CYCLE = 9.5, RAIL_FLASH = 6;
 
-// fine in points (game points, not real legal amounts); tickets = ids in tickets.json that teach the rule
+const cat = (...c) => t => c.includes(t.cat);
+// fine in points (game points, not real legal amounts); tickets = ids in tickets.json that teach the rule;
+// about = more tickets for the lesson after a mistake (shortcut: matched by topic or keyword, hand-pick if lessons feel off-topic)
 export const RULES = {
-  light: { name: '🚦 წითელი შუქი', fine: 100, tickets: [332, 313, 331],
+  light: { name: '🚦 წითელი შუქი', fine: 100, tickets: [332, 313, 331], about: cat('შუქნიშნის სიგნალები'),
     text: () => 'გაიარეთ შუქნიშნის წითელ სიგნალზე. წითელზე უნდა გაჩერდეთ „სდექ“ ხაზთან. ყვითელზე გავლა დასაშვებია მხოლოდ თუ მკვეთრი დამუხრუჭების გარეშე ვერ გაჩერდებით.' },
-  stop: { name: '🛑 STOP ნიშანი', fine: 50, tickets: [133, 369],
+  stop: { name: '🛑 STOP ნიშანი', fine: 50, tickets: [133, 369], about: cat('პრიორიტეტის ნიშნები'),
     text: () => '„STOP“ ნიშანთან არ გაჩერდით. ამ ნიშანთან „სდექ“ ხაზის წინ სრული გაჩერება სავალდებულოა, მაშინაც კი, როცა გზა თავისუფალია.' },
-  zebra: { name: '🚶 ქვეითთა გადასასვლელი', fine: 100, tickets: [831, 70],
+  zebra: { name: '🚶 ქვეითთა გადასასვლელი', fine: 100, tickets: [831, 70], about: t => /ქვეით/.test(t.q),
     text: () => 'ქვეითთა გადასასვლელზე შეხვედით, როცა მასზე ქვეითი გადადიოდა. ქვეითს გზა უნდა დაუთმოთ.' },
-  speed: { name: '⚠ სიჩქარე', fine: 50, tickets: [168, 573],
+  speed: { name: '⚠ სიჩქარე', fine: 50, tickets: [168, 573], about: cat('მოძრაობის სიჩქარე'),
     text: ev => `გადააჭარბეთ სიჩქარის შეზღუდვას: ნიშანი ${ev.limit} კმ/სთ, თქვენ — ${ev.at} კმ/სთ.` },
   park: { name: '🅿 გაჩერება აკრძალულია', fine: 50, tickets: [172, 631, 647],
     text: () => 'გაჩერდით ნიშნის „გაჩერება აკრძალულია“ მოქმედების ზონაში (ყვითელი ხაზი ბორდიურთან). აქ გაჩერება და დგომა აკრძალულია; შუქნიშანთან ან რიგში ლოდინი გაჩერებად არ ითვლება.' },
-  rail: { name: '🚂 რკინიგზა', fine: 200, tickets: [702, 714, 720],
+  rail: { name: '🚂 რკინიგზა', fine: 200, tickets: [702, 714, 720], about: cat('რკინიგზის გადასასვლელი'),
     text: () => 'რკინიგზის გადასასვლელზე შეხვედით მოციმციმე წითელ სიგნალზე. ეს სიგნალი კრძალავს გადასასვლელზე შესვლას.' },
-  yield: { name: '🔻 გზის დათმობა', fine: 100, tickets: [132, 690, 655],
+  yield: { name: '🔻 გზის დათმობა', fine: 100, tickets: [132, 690, 655], about: cat('პრიორიტეტის ნიშნები', 'გზაჯვარედინის გავლა'),
     text: () => 'ნიშანი „გზა დაუთმეთ“: გზაჯვარედინზე გახვედით, როცა მთავარ გზაზე მანქანა მოდიოდა. ამ ნიშანთან მთავარ გზაზე მოძრავს გზა უნდა დაუთმოთ; გაჩერება სავალდებულო არაა, თუ გზა თავისუფალია.' },
   // patrol only: decided in traffic.js
   lights: { name: '🔦 ფარები ღამით', fine: 50, tickets: [436, 78],
@@ -23,6 +25,11 @@ export const RULES = {
   solid: { name: '⛔ უწყვეტი ხაზი', fine: 100, tickets: [841, 538, 571],
     text: () => 'ზოლი შეიცვალეთ უწყვეტ ხაზზე. უწყვეტი ხაზის გადაკვეთა აკრძალულია; ზოლის შეცვლა და გასწრება შეიძლება მხოლოდ იქ, სადაც ხაზი წყვეტილია.' },
 };
+
+export const pool = (r, tickets) => tickets.filter(t => r.tickets.includes(t.id) || r.about?.(t));
+// after a mistake: the rule's n least-shown tickets (seen = {id: times shown}), its linked tickets first on a tie
+export const lesson = (r, tickets, seen, n = 2) => pool(r, tickets)
+  .sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0) || r.tickets.includes(b.id) - r.tickets.includes(a.id)).slice(0, n);
 
 export function spawn(type, y, rnd = Math.random) {
   const ev = { type, y, t: 0 };
