@@ -1,11 +1,14 @@
 import { buildQueue, grade, MASTERED } from './srs.js';
+import { gameOf } from './games.js';
 
 const COLORS = ['#e74c3c', '#3498db', '#f1c40f', '#9b59b6'];
 const W = 400, H = 640, ROAD_L = 40, ROAD_R = 360, CAR_Y = 540, GATE_DIST = 1400, MAX_V = 520;
 const $ = id => document.getElementById(id);
 const ctx = $('road').getContext('2d');
 
-const tickets = await (await fetch('tickets.json')).json();
+// quiz.html?g=lanes: only the tickets the other games don't teach
+const only = new URLSearchParams(location.search).get('g');
+const tickets = (await (await fetch('tickets.json')).json()).filter(x => !only || gameOf(x) === only);
 const boxes = JSON.parse(localStorage.getItem('td-boxes') || '{}');
 let pool = tickets, queue = [], t, state, lane, carX, v, dist, scroll = 0, shake = 0, streak = 0;
 const keys = new Set();

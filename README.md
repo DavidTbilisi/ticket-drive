@@ -21,6 +21,22 @@ until your miss rate for it drops below another rule's.
 Difficulty (⭐ level 1–5) follows your all-time catch rate (after 10 violators): more cars, shorter gaps,
 speeders closer to the limit and slower rolling stops.
 
+**Games for every ticket** (`arcade.html`): each of the 1083 tickets belongs to exactly one game (`games.js`, checked by `games.test.mjs`).
+The hub shows learned tickets per game and in total. All games share the Leitner boxes with ticket mode.
+
+| Game | Action | Tickets |
+|---|---|---|
+| 🚦 Dispatcher | order tickets: tap the vehicles in the order they may go; other intersection, signal and overtaking pictures: give the green light to an answer | 135 |
+| 👮 Officer | officer and special signals: pick the direction beside the officer | 58 |
+| 🪧 Road engineer | "which signs (I, II, …)" tickets: select every right sign and mount it; other sign tickets: hang the right plaque | 207 |
+| 🎥 Dashcam | other picture tickets against the clock; yes/no tickets are brake and gas pedals | 151 |
+| 🎛 Dashboard | lights, hazard lights, faults: flip the right switch | 70 |
+| 🚑 First aid · ⚖️ Judge · ⛽ Fuel | first aid · administrative law · eco-driving and braking distance | 43 · 43 · 69 |
+| 🛣 Lanes | everything else, in ticket mode (`quiz.html?g=lanes`) | 307 |
+
+Three lives (a fuel gauge in ⛽) per run; best score per game is saved. `arcade.html?g=signs&t=96` opens a ticket first.
+**🎓 Exam**: 30 random tickets from all games, 30 minutes, at most 3 wrong; mistakes link to their game.
+
 **Ticket mode** (`quiz.html`): each ticket splits the road into one lane per answer. Steer into the correct lane and drive through its gate.
 
 - Wrong answer → crash. The ticket comes back 3 tickets later.
@@ -34,6 +50,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 node srs.test.mjs             # self-check of the repetition logic
 node rules.test.mjs           # self-check of the free-drive rules
 node traffic.test.mjs         # careful AI drivers never break a rule, at any level
+node games.test.mjs           # every ticket has exactly one game; answer parsers
 ```
 
 ## Controls
