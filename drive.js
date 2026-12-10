@@ -3,7 +3,7 @@ import { drawRoad, drawEvent, drawCar, sign } from './draw.js';
 import { esc, links, ticketView } from './ticket.js';
 
 const W = 400, H = 640, CAR_Y = 540, FRONT = CAR_Y - 25, MAX_V = 90;
-const TYPES = Object.keys(RULES).filter(t => t !== 'park'); // no-stopping zones are patrol only
+const TYPES = Object.keys(RULES).filter(t => !['park', 'lights', 'solid'].includes(t)); // these are patrol only
 const $ = id => document.getElementById(id);
 const ctx = $('road').getContext('2d');
 const boxes = JSON.parse(localStorage.getItem('td-boxes') || '{}'); // shared with quiz mode

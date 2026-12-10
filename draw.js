@@ -71,6 +71,15 @@ export function drawEvent(ctx, ev, sy) {
       else { ctx.moveTo(369, sgnY - 11); ctx.lineTo(391, sgnY + 11); ctx.moveTo(391, sgnY - 11); ctx.lineTo(369, sgnY + 11); }
       ctx.stroke();
     }
+  } else if (ev.type === 'yield') {
+    ctx.fillStyle = '#555'; ctx.fillRect(0, y - 75, 400, 60); // main road crossing ours
+    ctx.fillStyle = '#fff'; // give-way line: a row of triangles
+    for (let x = ROAD_L + 4; x < ROAD_R - 10; x += 22) { ctx.beginPath(); ctx.moveTo(x, y - 8); ctx.lineTo(x + 14, y - 8); ctx.lineTo(x + 7, y + 4); ctx.fill(); }
+    ctx.beginPath(); ctx.moveTo(362, y + 12); ctx.lineTo(398, y + 12); ctx.lineTo(380, y + 44); ctx.closePath(); // give-way sign
+    ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#d0021b'; ctx.stroke();
+    if (ev.cx != null) { ctx.save(); ctx.translate(ev.cx, y - 45); ctx.rotate(Math.PI / 2); drawCar(ctx, 0, 0, '#c0392b'); ctx.restore(); }
+  } else if (ev.type === 'solid') {
+    ctx.fillStyle = '#fff'; ctx.fillRect(198, sy(ev.end), 4, ev.end - ev.y); // solid centre line: no lane change
   } else if (ev.type === 'speed') {
     sign(ctx, 380, y - 20, '#fff', '#d0021b', ev.limit);
     const e = sy(ev.end);

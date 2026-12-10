@@ -34,6 +34,10 @@ assert.deepEqual(run(spawn('rail', 500, () => 0.9), 60, 400), ['ok']);
 assert.deepEqual(run(spawn('rail', 500, () => 0), 60), ['ok']); // no train signal: drive on
 assert.deepEqual(run(spawn('rail', 500, () => 0), 60, 400), ['waste']);
 
+assert.deepEqual(run(spawn('yield', 500, () => 0.9), 60), ['fine']); // car on the main road
+assert.deepEqual(run(spawn('yield', 500, () => 0.9), 60, 400), ['ok']);
+assert.deepEqual(run(spawn('yield', 500, () => 0), 60), ['ok']);
+
 const sp = spawn('speed', 500, () => 0); // 40 zone
 assert.deepEqual(run(sp, 60), ['fine']);
 assert.match(RULES.speed.text(sp), /40.*60/);
