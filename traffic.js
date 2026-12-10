@@ -9,18 +9,25 @@ const pick = (arr, rnd) => arr[Math.floor(rnd() * arr.length)];
 // Two stop events on screen, sometimes inside a speed zone. badRate = share of cars that break one rule.
 export function newScene(rnd = Math.random, badRate = 0.4) {
   const a = pick(STOP_TYPES, rnd), b = pick(STOP_TYPES.filter(t => t !== a), rnd);
-  const events = [spawn(a, 240, rnd), spawn(b, 470, rnd)];
+  const events = rnd() < 0.35
+    ? [spawn('park', 60, rnd), spawn(b, 470, rnd)] // no-stopping zone 60..420 below one stop event
+    : [spawn(a, 240, rnd), spawn(b, 470, rnd)];
   if (rnd() < 0.5) events.push(spawn('speed', 20, rnd));
   for (const ev of events) ev.empty = false; // pedestrians and trains come and go on their own here
   return { events, cars: [], left: 8, spawnIn: 0.3, badRate };
 }
 
+export const CURB = 335;
+
 function newCar(scene, rnd) {
   const zone = scene.events.find(e => e.type === 'speed');
   const bad = rnd() < scene.badRate ? pick(scene.events.map(e => e.type), rnd) : null;
+  // in a no-stopping scene some careful drivers pull over too, but only past the zone's end
+  const spot = bad === 'park' ? 120 + rnd() * 180 : scene.events.some(e => e.type === 'park') && rnd() < 0.3 ? 620 : null;
+  const lane = spot != null ? LANES[1] : pick(LANES, rnd);
   let cruise = 40 + rnd() * 25;
   if (zone) cruise = bad === 'speed' ? zone.limit + 15 + rnd() * 15 : Math.min(cruise, zone.limit - 2);
-  return { x: pick(LANES, rnd), pos: -60, v: cruise, cruise, bad, color: pick(COLORS, rnd),
+  return { lane, x: lane, pos: -60, v: cruise, cruise, bad, spot, parked: 0, color: pick(COLORS, rnd),
            memo: new Map(), viol: [], wait: 0 };
 }
 
@@ -47,6 +54,11 @@ export function step(scene, dt, rnd = Math.random) {
   }
 
   for (const car of scene.cars) {
+    if (car.parked > 0) { // standing at the curb
+      car.v = 0; car.braking = false;
+      if ((car.parked -= dt) <= 0) car.spot = null;
+      continue;
+    }
     let target = car.cruise;
     for (const ev of scene.events) {
       const ahead = ev.y - car.pos, m = memo(car, ev);
@@ -55,13 +67,22 @@ export function step(scene, dt, rnd = Math.random) {
       if (ev.type === 'stop' && ahead < 150 && car.wait > 1) m.go = true;
       if (mustStop(ev, car, ahead, m)) target = Math.min(target, ahead < 10 ? 0 : ahead / 4);
     }
-    let lead = null; // keep a gap to the car ahead in the same lane
-    for (const c of scene.cars) if (c !== car && c.x === car.x && c.pos > car.pos && (!lead || c.pos < lead.pos)) lead = c;
+    if (car.spot != null) { // pulling over to the curb
+      const ahead = car.spot - car.pos;
+      if (ahead < 200) { target = Math.min(target, ahead < 10 ? 0 : ahead / 4); car.x = car.lane + (CURB - car.lane) * Math.min(1, 1 - ahead / 200); }
+    } else car.x += (car.lane - car.x) * Math.min(1, dt * 2); // back into the lane
+    let lead = null; // keep a gap to the moving car ahead in the same lane
+    for (const c of scene.cars) if (c !== car && c.lane === car.lane && !c.parked && c.pos > car.pos && (!lead || c.pos < lead.pos)) lead = c;
     if (lead) { const gap = lead.pos - 55 - car.pos; target = Math.min(target, gap < 15 ? 0 : gap / 3); }
 
     car.braking = target < car.v;
     car.v = car.braking ? target : Math.min(target, car.v + 25 * dt);
     car.wait = car.v === 0 ? car.wait + dt : 0;
+    if (car.spot != null && car.v === 0 && car.spot - car.pos < 10) {
+      car.parked = 3 + rnd() * 3; car.x = CURB;
+      const zone = scene.events.find(e => e.type === 'park' && car.pos >= e.y && car.pos < e.end);
+      if (zone) car.viol.push({ type: 'park', ev: zone });
+    }
     const prev = car.pos;
     car.pos += car.v * PX_PER_KMH * dt;
     for (const ev of scene.events) {
@@ -75,7 +96,7 @@ export function step(scene, dt, rnd = Math.random) {
   scene.spawnIn -= dt;
   if (scene.left > 0 && scene.spawnIn <= 0) {
     const car = newCar(scene, rnd);
-    if (scene.cars.every(c => c.x !== car.x || c.pos > 40)) { scene.cars.push(car); scene.left--; scene.spawnIn = 1 + rnd() * 2; }
+    if (scene.cars.every(c => c.lane !== car.lane || c.pos > 40)) { scene.cars.push(car); scene.left--; scene.spawnIn = 1 + rnd() * 2; }
   }
   return gone;
 }

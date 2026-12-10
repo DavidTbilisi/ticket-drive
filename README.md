@@ -9,7 +9,7 @@ Some zebra and railway crossings are empty: drive on, a needless full stop costs
 so ticket mode shows them first.
 
 **Patrol** (`patrol.html`): you are the police. AI cars drive through traffic lights, STOP signs, zebra and
-railway crossings and speed zones (a radar shows each car's speed); some break a rule. Tap a car to pull it
+railway crossings, speed zones (a radar shows each car's speed) and no-stopping zones; some break a rule. Tap a car to pull it
 over and pick the rule it broke. Catch +50 · wrong rule −20 · innocent driver −30 · violator that got away −20.
 Every result explains the rule and links its tickets.
 

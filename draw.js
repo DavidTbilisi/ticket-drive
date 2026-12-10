@@ -60,6 +60,17 @@ export function drawEvent(ctx, ev, sy) {
       ctx.beginPath(); ctx.arc(x, y - 14, 7, 0, 7); ctx.fillStyle = on && blink === i ? '#ff3b30' : '#333'; ctx.fill();
     }
     if (on && ev.flash > 1.5) { ctx.fillStyle = '#2c3e50'; ctx.fillRect(-500 + (ev.flash - 1.5) * 380, y - 78, 420, 44); }
+  } else if (ev.type === 'park') {
+    const e = sy(ev.end);
+    ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = 4; // yellow curb line = no stopping
+    ctx.beginPath(); ctx.moveTo(ROAD_R - 3, e); ctx.lineTo(ROAD_R - 3, y); ctx.stroke();
+    for (const [sgnY, end] of [[y - 20, false], [e - 20, true]]) {
+      sign(ctx, 380, sgnY, '#1e5bd8', '#d0021b', '');
+      ctx.strokeStyle = end ? '#333' : '#d0021b'; ctx.lineWidth = 3; ctx.beginPath();
+      if (end) { ctx.moveTo(368, sgnY + 12); ctx.lineTo(392, sgnY - 12); }
+      else { ctx.moveTo(369, sgnY - 11); ctx.lineTo(391, sgnY + 11); ctx.moveTo(391, sgnY - 11); ctx.lineTo(369, sgnY + 11); }
+      ctx.stroke();
+    }
   } else if (ev.type === 'speed') {
     sign(ctx, 380, y - 20, '#fff', '#d0021b', ev.limit);
     const e = sy(ev.end);

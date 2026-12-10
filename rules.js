@@ -11,6 +11,8 @@ export const RULES = {
     text: () => 'ქვეითთა გადასასვლელზე შეხვედით, როცა მასზე ქვეითი გადადიოდა. ქვეითს გზა უნდა დაუთმოთ.' },
   speed: { name: '⚠ სიჩქარე', fine: 50, tickets: [168, 573],
     text: ev => `გადააჭარბეთ სიჩქარის შეზღუდვას: ნიშანი ${ev.limit} კმ/სთ, თქვენ — ${ev.at} კმ/სთ.` },
+  park: { name: '🅿 გაჩერება აკრძალულია', fine: 50, tickets: [172, 631, 647],
+    text: () => 'გაჩერდით ნიშნის „გაჩერება აკრძალულია“ მოქმედების ზონაში (ყვითელი ხაზი ბორდიურთან). აქ გაჩერება და დგომა აკრძალულია; შუქნიშანთან ან რიგში ლოდინი გაჩერებად არ ითვლება.' },
   rail: { name: '🚂 რკინიგზა', fine: 200, tickets: [702, 719],
     text: () => 'რკინიგზის გადასასვლელზე შეხვედით მოციმციმე წითელ სიგნალზე. ეს სიგნალი კრძალავს გადასასვლელზე შესვლას.' },
 };
@@ -19,6 +21,7 @@ export function spawn(type, y, rnd = Math.random) {
   const ev = { type, y, t: 0 };
   if (type === 'light') ev.t = rnd() * LIGHT_CYCLE;
   if (type === 'zebra' || type === 'rail') ev.empty = rnd() < 0.4; // no pedestrian / no train: you must look, not always brake
+  if (type === 'park') ev.end = y + 360;
   if (type === 'speed') { ev.limit = rnd() < 0.5 ? 40 : 60; ev.end = y + 1800; }
   return ev;
 }
@@ -39,10 +42,11 @@ const railOn = ev => ev.flash != null && ev.flash < RAIL_FLASH;
 // pos/prev = car front (world px) now/last frame, v = km/h.
 // Returns 'fine', 'ok' (rule passed cleanly), 'waste' (full stop where nothing required it) or undefined.
 export function judge(ev, m, prev, pos, v) {
+  if (ev.type === 'park') return; // patrol only: traffic.js knows which stops are on purpose
   const crossed = prev < ev.y && pos >= ev.y, ahead = ev.y - pos;
   if (ahead >= 0 && ahead < 150 && v === 0) m.stopped = true;
   if (ev.type === 'speed') {
-    if (!m.fined && pos >= ev.y && pos < ev.end && v > ev.limit + 5) { m.fined = true; m.at = Math.round(v); return 'fine'; }
+    if (!m.fined && pos >= ev.y && pos < ev.end && Math.round(v) > ev.limit + 5) { m.fined = true; m.at = Math.round(v); return 'fine'; } // same rounding as the radar
     return !m.fined && prev < ev.end && pos >= ev.end ? 'ok' : undefined;
   }
   if (!crossed) return;

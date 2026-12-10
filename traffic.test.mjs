@@ -3,18 +3,22 @@ import assert from 'node:assert';
 import { newScene, step } from './traffic.js';
 
 function simulate(badRate, scenes = 300) {
-  let cars = 0, viol = [];
+  let cars = 0, viol = [], parked = 0;
   for (let i = 0; i < scenes; i++) {
     const s = newScene(Math.random, badRate);
-    for (let t = 0; t < 200 && (s.left || s.cars.length); t += 0.05)
+    for (let t = 0; t < 200 && (s.left || s.cars.length); t += 0.05) {
       for (const c of step(s, 0.05)) { cars++; viol.push(...c.viol.map(v => v.type)); }
+      parked += s.cars.filter(c => c.parked > 0 && c.parked <= 0.05).length; // counted once, as the stop ends
+    }
     assert.equal(s.left + s.cars.length, 0, 'scene got stuck');
   }
-  return { cars, viol };
+  return { cars, viol, parked };
 }
 
 const good = simulate(0);
 assert.equal(good.viol.length, 0, `careful drivers broke: ${good.viol.join(', ')}`);
+assert(good.parked > 20, `careful drivers should park past the zone: ${good.parked}`);
 const bad = simulate(1);
 assert(bad.viol.length > bad.cars * 0.3, `too few violations: ${bad.viol.length}/${bad.cars}`);
-console.log(`traffic ok: ${good.cars} careful cars clean, ${bad.viol.length} violations from ${bad.cars} rule breakers`);
+for (const t of ['light', 'stop', 'zebra', 'rail', 'speed', 'park']) assert(bad.viol.includes(t), `no ${t} violations`);
+console.log(`traffic ok: ${good.cars} careful cars clean (${good.parked} parked legally), ${bad.viol.length} violations from ${bad.cars} rule breakers`);
