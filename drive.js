@@ -1,3 +1,4 @@
+import { setup } from './app.js';
 import { RULES, ROAD_L, ROAD_R, PX_PER_KMH, spawn, tick } from './rules.js';
 import { drawRoad, drawEvent, drawCar, sign } from './draw.js';
 import { esc, links, ticketView } from './ticket.js';
@@ -85,3 +86,4 @@ function frame(now) {
 }
 stats(); ticketView($('ticket'));
 requestAnimationFrame(frame);
+setup();

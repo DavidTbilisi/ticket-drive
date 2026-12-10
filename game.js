@@ -1,4 +1,6 @@
-import { buildQueue, grade, MASTERED } from './srs.js';
+import { buildQueue, MASTERED, GOAL, dailyView } from './srs.js';
+import { boxes, due, daily, answer } from './progress.js';
+import { setup } from './app.js';
 import { gameOf } from './games.js';
 
 const COLORS = ['#e74c3c', '#3498db', '#f1c40f', '#9b59b6'];
@@ -9,7 +11,6 @@ const ctx = $('road').getContext('2d');
 // quiz.html?g=lanes: only the tickets the other games don't teach
 const only = new URLSearchParams(location.search).get('g');
 const tickets = (await (await fetch('tickets.json')).json()).filter(x => !only || gameOf(x) === only);
-const boxes = JSON.parse(localStorage.getItem('td-boxes') || '{}');
 let pool = tickets, queue = [], t, state, lane, carX, v, dist, scroll = 0, shake = 0, streak = 0;
 const keys = new Set();
 
@@ -23,7 +24,7 @@ const laneW = () => (ROAD_R - ROAD_L) / t.a.length;
 const laneX = i => ROAD_L + laneW() * (i + 0.5);
 
 function next() {
-  if (!queue.length) queue = buildQueue(pool, boxes);
+  if (!queue.length) queue = buildQueue(pool, boxes, Math.random, due);
   t = queue[0];
   state = 'drive'; v = 0; dist = GATE_DIST; lane = Math.floor((t.a.length - 1) / 2); carX = laneX(lane);
   $('q').textContent = `#${t.id}. ${t.q}`;
@@ -37,13 +38,13 @@ function next() {
 
 function stats() {
   const learned = pool.filter(x => (boxes[x.id] ?? 0) >= MASTERED).length;
-  $('stats').textContent = `ნასწავლი ${learned}/${pool.length} · სერია ${streak}`;
+  const d = dailyView(daily);
+  $('stats').textContent = `ნასწავლი ${learned}/${pool.length} · სერია ${streak} · დღეს ${d.count}/${GOAL} 🔥${d.streak}`;
 }
 
 function finish() {
   const ok = lane === t.c;
-  grade(queue, boxes, ok);
-  localStorage.setItem('td-boxes', JSON.stringify(boxes));
+  answer(queue, ok);
   streak = ok ? streak + 1 : 0;
   state = ok ? 'won' : 'crashed';
   const li = $('answers').children;
@@ -133,3 +134,4 @@ function frame(now) {
 }
 next();
 requestAnimationFrame(frame);
+setup();

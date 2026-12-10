@@ -1,3 +1,4 @@
+import { setup } from './app.js';
 import { RULES } from './rules.js';
 import { newScene, step, weakest, skill } from './traffic.js';
 import { drawRoad, drawEvent, drawCar } from './draw.js';
@@ -154,3 +155,4 @@ function frame(now) {
 }
 newShift(); ticketView($('ticket'));
 requestAnimationFrame(frame);
+setup();

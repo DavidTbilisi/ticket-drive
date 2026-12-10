@@ -1,12 +1,13 @@
 // Hub, game shell and the 8 ticket games (lanes runs in quiz.html). Every answer feeds the shared Leitner boxes.
-import { buildQueue, grade, MASTERED } from './srs.js';
+import { buildQueue, MASTERED, GOAL, today, dueCount, dailyView, passChance } from './srs.js';
+import { boxes, due, daily, exams, answer, saveExam } from './progress.js';
+import { setup } from './app.js';
 import { GAMES, gameOf, signSets, orderTicket, fits, isYesNo } from './games.js';
 import { esc } from './ticket.js';
 
 const $ = id => document.getElementById(id);
 const tickets = await (await fetch('tickets.json')).json();
 const game = new Map(tickets.map(t => [t.id, gameOf(t)]));
-const boxes = JSON.parse(localStorage.getItem('td-boxes') || '{}');
 const best = JSON.parse(localStorage.getItem('td-arcade') || '{}'); // best score per game
 const learned = list => list.filter(t => (boxes[t.id] ?? 0) >= MASTERED).length;
 const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
@@ -17,21 +18,40 @@ let pool, queue, t, lives, score, wrong, done, wrongIds, locked, tick, examEnd;
 
 function hub() {
   $('hub').hidden = false;
-  const n = learned(tickets);
-  $('total').innerHTML = `<b>ნასწავლი ${n} / ${tickets.length}</b> (${Math.round(n * 100 / tickets.length)}%)<div class="bar"><i style="width:${n * 100 / tickets.length}%"></i></div>`;
+  const n = learned(tickets), d = dailyView(daily);
+  $('total').innerHTML = `<b>ნასწავლი ${n} / ${tickets.length}</b> (${Math.round(n * 100 / tickets.length)}%)<div class="bar"><i style="width:${n * 100 / tickets.length}%"></i></div>` +
+    `<p>📅 დღეს გასამეორებელი: <b>${dueCount(tickets, boxes, due)}</b> · დღის მიზანი ${d.count}/${GOAL} · 🔥 ${d.streak} დღე ზედიზედ</p>`;
+  const last = exams.slice(-10);
+  $('ready').innerHTML = `🎓 ჩაბარების შანსი ახლა: <b>${Math.round(passChance(tickets, boxes) * 100)}%</b> (შეფასება ყუთებიდან)` +
+    (last.length ? `<br>ბოლო გამოცდები: ${last.map(e => e.pass ? '✅' : '❌').join('')} — ჩაბარდა ${last.filter(e => e.pass).length}/${last.length}` : '<br>გამოცდა ჯერ არ გაგივლიათ.');
+  // 🎯 the game with the smallest learned share is the place to start
+  const share = Object.keys(GAMES).map(id => { const list = tickets.filter(x => game.get(x.id) === id); return [id, learned(list) / list.length, list.length]; });
+  const focus = share.sort((a, b) => a[1] - b[1] || b[2] - a[2])[0][0];
   $('cards').innerHTML = Object.entries(GAMES).map(([id, gm]) => {
-    const list = tickets.filter(x => game.get(x.id) === id), k = learned(list);
-    return `<a class="gcard" href="${id === 'lanes' ? 'quiz.html?g=lanes' : `arcade.html?g=${id}`}"><b>${gm.icon} ${gm.name}</b>` +
-      `<small>${list.length} ბილეთი · ნასწავლი ${k}${best[id] ? ` · რეკორდი ${best[id]}` : ''}</small>` +
+    const list = tickets.filter(x => game.get(x.id) === id), k = learned(list), r = dueCount(list, boxes, due);
+    return `<a class="gcard" href="${id === 'lanes' ? 'quiz.html?g=lanes' : `arcade.html?g=${id}`}"><b>${gm.icon} ${gm.name}${id === focus ? ' 🎯' : ''}</b>` +
+      `<small>${list.length} ბილეთი · ნასწავლი ${k}${r ? ` · გასამეორებელი ${r}` : ''}${best[id] ? ` · რეკორდი ${best[id]}` : ''}</small>` +
       `<div class="bar"><i style="width:${k * 100 / list.length}%"></i></div></a>`;
   }).join('');
   $('exam').onclick = () => { location.href = 'arcade.html?exam'; };
+  $('offline').onclick = download;
+}
+
+// fetch every photo once so sw.js keeps it for offline use
+async function download() {
+  if (!navigator.serviceWorker?.controller) { $('offline').textContent = 'ერთხელ გადატვირთეთ გვერდი და ისევ სცადეთ'; return; }
+  const urls = [...new Set(tickets.filter(x => x.img).map(x => 'img/' + x.img))];
+  let n = 0;
+  $('offline').disabled = true;
+  const worker = async () => { while (urls.length) { await fetch(urls.pop()).catch(() => {}); $('offline').textContent = `📥 ${++n}/${n + urls.length}…`; } };
+  await Promise.all(Array.from({ length: 6 }, worker));
+  $('offline').textContent = '✅ ყველა ფოტო შენახულია — ინტერნეტის გარეშეც იმუშავებს';
 }
 
 function play() {
   $('play').hidden = false;
   pool = exam ? shuffle(tickets).slice(0, EXAM_N) : tickets.filter(x => game.get(x.id) === g);
-  queue = exam ? [...pool] : buildQueue(pool, boxes);
+  queue = exam ? [...pool] : buildQueue(pool, boxes, Math.random, due);
   const first = pool.find(x => x.id === +params.get('t')); // arcade.html?g=signs&t=147 opens that ticket first
   if (first) queue = [first, ...queue.filter(x => x !== first)];
   lives = 3; score = wrong = done = 0; wrongIds = [];
@@ -44,7 +64,7 @@ function head() {
   const fuel = `<span class="gauge"><i style="width:${lives * 100 / 3}%"></i></span>`;
   $('head').innerHTML = exam
     ? `🎓 ${done}/${EXAM_N} · შეცდომა ${wrong}/${EXAM_MAX_WRONG} · ⏱ <span id="clock"></span>`
-    : `${GAMES[g].icon} ${GAMES[g].name} · ${g === 'fuel' ? fuel : '❤'.repeat(lives) + '🖤'.repeat(3 - lives)} · ქულა ${score} · ნასწავლი ${learned(pool)}/${pool.length}`;
+    : `${GAMES[g].icon} ${GAMES[g].name} · ${g === 'fuel' ? fuel : '❤'.repeat(lives) + '🖤'.repeat(3 - lives)} · ქულა ${score} · ნასწავლი ${learned(pool)}/${pool.length} · დღეს ${dailyView(daily).count}/${GOAL} 🔥${dailyView(daily).streak}`;
   if (exam) clock();
 }
 
@@ -57,7 +77,7 @@ function clock() {
 function next() {
   clearInterval(tick); $('feedback').innerHTML = ''; locked = false;
   if (exam && (done === EXAM_N || Date.now() > examEnd)) return examOver();
-  if (!queue.length) queue = buildQueue(pool, boxes);
+  if (!queue.length) queue = buildQueue(pool, boxes, Math.random, due);
   t = queue[0];
   head();
   $('stage').innerHTML = '';
@@ -69,9 +89,8 @@ function pick(i, why) {
   if (locked) return;
   locked = true; clearInterval(tick);
   const ok = i === t.c;
-  grade(queue, boxes, ok);
+  answer(queue, ok);
   if (exam && !ok) queue.splice(queue.lastIndexOf(t), 1); // the exam asks each ticket once
-  localStorage.setItem('td-boxes', JSON.stringify(boxes));
   if (exam) { done++; if (!ok) { wrong++; wrongIds.push(t.id); } } else if (ok) score++; else lives--;
   head();
   if (ok) { $('feedback').innerHTML = '<div class="card good">✓ სწორია!</div>'; setTimeout(next, 900); return; }
@@ -95,6 +114,7 @@ function runOver() {
 function examOver() {
   locked = true; clearInterval(tick);
   const pass = wrong <= EXAM_MAX_WRONG && done === EXAM_N;
+  saveExam({ day: today(), done, wrong, pass });
   $('feedback').innerHTML = '';
   $('stage').innerHTML = `<p class="q">${pass ? '🎉 ჩაბარდა!' : '❌ ვერ ჩაბარდა.'} ${done}/${EXAM_N} ბილეთი, შეცდომა ${wrong} (დასაშვებია ${EXAM_MAX_WRONG}).</p>` +
     (done < EXAM_N ? '<p>დრო ამოიწურა.</p>' : '') +
@@ -198,4 +218,5 @@ const RENDER = {
   lanes(x, el) { el.innerHTML = q(x) + photo(x); choices(el, x, 'plain', 'on'); }, // exam only; the game itself is quiz.html
 };
 
+setup();
 if (exam || GAMES[g]) play(); else hub(); // last: the game pieces above must exist first

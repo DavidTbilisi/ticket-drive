@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d2b1f">
 <title>Ticket Drive — თამაშები</title>
 <style>
   * { box-sizing: border-box; }
@@ -17,6 +19,7 @@
   .gcard { display: block; background: #2c3e2f; border-radius: 10px; padding: 12px; text-decoration: none; color: inherit; }
   .gcard b { font-size: 18px; }
   .gcard small { display: block; opacity: .75; margin: 4px 0 8px; }
+  .dl { display: block; width: 100%; margin-top: 8px; background: #2c3e2f; color: #eee; }
   #exam { display: block; width: 100%; font-size: 18px; background: #f1c40f; color: #222; font-weight: bold; }
   /* play */
   #head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-weight: bold; }
@@ -82,8 +85,10 @@
     <h2>ყველა ბილეთი თამაშებით</h2>
     <div id="total"></div>
     <div id="cards"></div>
+    <p id="ready"></p>
     <button id="exam">🎓 გამოცდა: 30 ბილეთი, მაქსიმუმ 3 შეცდომა</button>
-    <p style="font-size:13px;opacity:.7">ყოველი ბილეთი ერთ თამაშშია. ნასწავლია ბილეთი, რომელსაც 3-ჯერ ზედიზედ სწორად უპასუხეთ. გამოცდა ყველა თამაშს ერთად ურევს.</p>
+    <button id="offline" class="dl">📥 ყველა ფოტოს ჩამოტვირთვა ინტერნეტის გარეშე სასწავლად (55 MB)</button>
+    <p style="font-size:13px;opacity:.7">ყოველი ბილეთი ერთ თამაშშია. ნასწავლია ბილეთი, რომელსაც 3-ჯერ ზედიზედ სწორად უპასუხეთ. ბილეთები ბრუნდება 1, 3, 7, 14 და 30 დღეში, რომ არ დაგავიწყდეთ; დღეში 20 პასუხი ინახავს 🔥 სერიას. გამოცდა ყველა თამაშს ერთად ურევს.</p>
   </section>
   <section id="play" hidden>
     <div id="head"></div>

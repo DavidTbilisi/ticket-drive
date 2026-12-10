@@ -36,18 +36,26 @@ The hub shows learned tickets per game and in total. All games share the Leitner
 
 Three lives (a fuel gauge in ⛽) per run; best score per game is saved. `arcade.html?g=signs&t=96` opens a ticket first.
 **🎓 Exam**: 30 random tickets from all games, 30 minutes, at most 3 wrong; mistakes link to their game.
+The hub shows the last 10 exams and a pass chance estimated from the boxes (a rough guess, not a promise).
+
+**Learning over time** (`srs.js`, shared by ticket mode and the games): a right answer moves a ticket up a box
+and schedules it again in 1, 3, 7, 14 or 30 days; a wrong one goes back to box 0. Due reviews come first,
+then new tickets. Daily goal: 20 answers; 🔥 counts the days in a row you reached it.
+
+**Phone and offline**: installable from the browser (`manifest.webmanifest`). `sw.js` keeps the pages and tickets for offline use;
+the 📥 button in the hub downloads all 532 photos (55 MB). Tap a photo to zoom.
 
 **Ticket mode** (`quiz.html`): each ticket splits the road into one lane per answer. Steer into the correct lane and drive through its gate.
 
 - Wrong answer → crash. The ticket comes back 3 tickets later.
 - Right answer → the ticket moves up a Leitner box (0–5). Box ≥ 3 counts as learned.
-- Progress is saved in the browser (localStorage).
+- Progress is saved in the browser (localStorage: td-boxes, td-due, td-daily, td-exams).
 
 ## Run
 
 ```sh
 python3 -m http.server 8000   # then open http://localhost:8000
-node srs.test.mjs             # self-check of the repetition logic
+node srs.test.mjs             # spaced repetition, daily streak, pass chance
 node rules.test.mjs           # self-check of the free-drive rules
 node traffic.test.mjs         # careful AI drivers never break a rule, at any level
 node games.test.mjs           # every ticket has exactly one game; answer parsers
