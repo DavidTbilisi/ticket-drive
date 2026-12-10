@@ -4,6 +4,7 @@ import { boxes, due, daily, exams, answer, saveExam, exportAll, importAll, mista
 import { setup } from './app.js';
 import { GAMES, gameOf, signSets, orderTicket, fits, isYesNo } from './games.js';
 import { esc, why as explain } from './ticket.js';
+import { drive } from './dashcam.js';
 
 const $ = id => document.getElementById(id);
 const tickets = await (await fetch('tickets.json')).json();
@@ -60,7 +61,7 @@ function hub() {
 // fetch every photo once so sw.js keeps it for offline use
 async function download() {
   if (!navigator.serviceWorker?.controller) { $('offline').textContent = 'ერთხელ გადატვირთეთ გვერდი და ისევ სცადეთ'; return; }
-  const urls = [...new Set(tickets.filter(x => x.img).map(x => 'img/' + x.img))];
+  const urls = [...new Set(tickets.filter(x => x.img).flatMap(x => ['img/' + x.img, ...game.get(x.id) === 'dashcam' ? [`img/depth/${x.img}.png`] : []]))];
   let n = 0;
   $('offline').disabled = true;
   const worker = async () => { while (urls.length) { await fetch(urls.pop()).catch(() => {}); $('offline').textContent = `📥 ${++n}/${n + urls.length}…`; } };
@@ -174,6 +175,7 @@ function countdown(el, x) {
     bar.style.width = `${Math.max(0, left / (secs * 10))}%`;
     if (left <= 0) pick(-1, 'time');
   }, 100);
+  return secs;
 }
 
 const ICONS = [[/ტრამვა/, '🚋'], [/ავტობუს/, '🚌'], [/სასწრაფო/, '🚑'], [/სატვირთო/, '🚚'], [/მოტოციკლ|კვადროციკლ/, '🏍'],
@@ -224,15 +226,20 @@ const RENDER = {
       pick(ss.sets.findIndex(s => s.join() === sel));
     };
   },
-  // windscreen photo against the clock; yes/no tickets are brake and gas pedals
+  // you drive into the photo against the clock; yes/no tickets are brake and gas, the rest are lanes to steer into
   dashcam(x, el) {
     el.innerHTML = q(x) + `<div class="timer"></div><div class="windshield">${photo(x)}</div>`;
-    countdown(el, x);
-    if (!isYesNo(x)) return choices(el, x, 'cam', 'on');
+    const car = drive(el.querySelector('.windshield'), el.querySelector('.photo'), countdown(el, x));
+    if (!isYesNo(x)) {
+      const box = choices(el, x, 'cam lanes', 'on', (a, i) => `<small>${[...{ 2: '⬅➡', 3: '⬅⬆➡', 4: '⬅↖↗➡' }[x.a.length] ?? ''][i] ?? ''}</small> ${esc(a)}`);
+      [...box.children].forEach((b, i) => b.addEventListener('click', () => car.lane(i, x.a.length)));
+      return box;
+    }
     const no = x.a.findIndex(a => /^არ(ც)?\s/.test(a));
     el.insertAdjacentHTML('beforeend', `<div class="pedals"><button class="brake">${esc(x.a[no])}</button><button class="gas">${esc(x.a[1 - no])}</button></div>`);
-    el.querySelector('.brake').onclick = () => pick(no);
-    el.querySelector('.gas').onclick = () => pick(1 - no);
+    const press = (i, pedal) => { if (locked) return; pedal(); el.querySelectorAll('.pedals button').forEach(b => { b.disabled = true; }); setTimeout(() => pick(i), 500); };
+    el.querySelector('.brake').onclick = () => press(no, car.brake);
+    el.querySelector('.gas').onclick = () => press(1 - no, car.gas);
   },
   dashboard(x, el) { el.innerHTML = q(x) + photo(x) + '<div class="panel"></div>'; el.querySelector('.panel').append(choices(el, x, 'switches', 'on')); },
   medic(x, el) { el.innerHTML = '<div style="font-size:40px">🚑🩹</div>' + q(x) + photo(x); choices(el, x, 'medic', 'on'); },

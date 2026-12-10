@@ -62,6 +62,12 @@
   /* dashcam */
   .windshield { border: 14px solid #111; border-radius: 30px 30px 8px 8px; overflow: hidden; background: #111; }
   .windshield .photo { max-height: 340px; margin: 0 auto; border-radius: 0; }
+  .windshield canvas { display: block; max-width: 100%; max-height: 340px; margin: 0 auto; cursor: zoom-in; }
+  .windshield.crash { animation: crash .4s; border-color: #8a2323; }
+  @keyframes crash { 25% { transform: translate(-6px, 2px); } 50% { transform: translate(5px, -2px); } 75% { transform: translate(-3px, 1px); } }
+  .dash { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(#222, #111); border-radius: 0 0 40px 40px; padding: 4px 24px 8px; margin-top: -4px; }
+  .dash .wheel { font-size: 44px; line-height: 1; transition: transform .1s; }
+  .dash .kmh { font: bold 20px monospace; color: #7CFC9A; }
   .pedals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
   .pedals button { min-height: 90px; font-weight: bold; color: #fff; }
   .pedals .brake { background: #8a2323; } .pedals .gas { background: #1e6b34; }

@@ -29,7 +29,7 @@ The hub shows learned tickets per game and in total. All games share the Leitner
 | 🚦 Dispatcher | order tickets: tap the vehicles in the order they may go; other intersection, signal and overtaking pictures: give the green light to an answer | 135 |
 | 👮 Officer | officer and special signals: pick the direction beside the officer | 58 |
 | 🪧 Road engineer | "which signs (I, II, …)" tickets: select every right sign and mount it; other sign tickets: hang the right plaque | 207 |
-| 🎥 Dashcam | other picture tickets against the clock; yes/no tickets are brake and gas pedals | 151 |
+| 🎥 Dashcam | you drive into the photo against the clock (WebGL depth parallax, `dashcam.js`); brake/gas for yes/no, steer into an answer lane otherwise | 151 |
 | 🎛 Dashboard | lights, hazard lights, faults: flip the right switch | 70 |
 | 🚑 First aid · ⚖️ Judge · ⛽ Fuel | first aid · administrative law · eco-driving and braking distance | 43 · 43 · 69 |
 | 🛣 Lanes | everything else, in ticket mode (`quiz.html?g=lanes`) | 307 |
@@ -44,6 +44,10 @@ then new tickets. Daily goal: 20 answers; 🔥 counts the days in a row you reac
 
 **Phone and offline**: installable from the browser (`manifest.webmanifest`). `sw.js` keeps the pages and tickets for offline use;
 the 📥 button in the hub downloads all 532 photos (55 MB). Tap a photo to zoom.
+
+**Dashcam depth maps** (`img/depth/`, 1.2 MB) come from Depth Anything V2 Small (Apache-2.0).
+To rebuild them: `python tools/depth.py model.onnx list.txt` with onnxruntime, numpy and pillow;
+the model is `onnx/model.onnx` from huggingface.co/onnx-community/depth-anything-v2-small.
 
 **After a wrong answer** you see the ticket's topic, and the road rule it teaches when `rules.js` links one (about 25 tickets).
 The ticket data has no written explanations. **🔁 My mistakes** drills the tickets you last answered wrong, and **🔍** opens any ticket by number.
