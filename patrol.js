@@ -12,8 +12,11 @@ let scene, paused, picked, score, caught, wrong, missed, innocent, left, shift, 
 // all-time record in the browser: best shift score and caught/missed per rule
 const saved = JSON.parse(localStorage.getItem('td-patrol') || '{"best":null,"rules":{}}');
 
+// practise the rule missed most so far; recomputed every scene, so it moves on once you catch it
+const nextScene = () => newScene(Math.random, 0.4, weakest(saved.rules));
+
 function newShift() {
-  scene = newScene(); paused = false; picked = null; score = caught = wrong = missed = innocent = 0; left = SHIFT; shift = {};
+  scene = nextScene(); paused = false; picked = null; score = caught = wrong = missed = innocent = 0; left = SHIFT; shift = {};
   $('ask').hidden = true; stats();
 }
 
@@ -35,12 +38,16 @@ function endShift() {
     `უდანაშაულო მძღოლის გაჩერება: ${innocent}` +
     (rows ? `<ul>${rows}</ul>` : '<p>დამრღვევი არ შეგხვედრიათ.</p>') +
     (weak(shift) || (rows ? '<p>არცერთი დამრღვევი არ გაგიშვიათ 👏</p>' : '')) + weak(saved.rules, 'ყველა ცვლაში');
-  $('ask').innerHTML = html + '<button id="again">▶ ახალი ცვლა</button>';
+  const next = weakest(saved.rules);
+  $('ask').innerHTML = html + (next ? `<p>🎯 შემდეგ ცვლაში მეტი იქნება: <b>${RULES[next].name}</b></p>` : '') + '<button id="again">▶ ახალი ცვლა</button>';
   $('again').onclick = newShift;
   $('ask').hidden = false;
 }
 
-function stats() { $('score').textContent = `ქულა ${score} · დაჭერილი ${caught} · შეცდომა ${wrong} · გაშვებული ${missed}`; }
+function stats() {
+  $('score').textContent = `ქულა ${score} · დაჭერილი ${caught} · შეცდომა ${wrong} · გაშვებული ${missed}` +
+    (scene.focus ? ` · 🎯 ვარჯიში: ${RULES[scene.focus].name}` : '');
+}
 
 const explain = v => `${RULES[v.type].name}. მძღოლს: „${esc(RULES[v.type].text({ ...v.ev, at: v.at }))}“<br>ბილეთები: ${links(RULES[v.type].tickets)}`;
 
@@ -89,7 +96,7 @@ function update(dt) {
     missed++; count(car.viol[0].type, 'missed'); score -= 20; toast = 1.5; toastText = 'გაუშვით დამრღვევი −20'; stats();
     log(`<b>−20</b> გაუშვით: ${explain(car.viol[0])}`, false);
   }
-  if (!scene.left && !scene.cars.length) scene = newScene();
+  if (!scene.left && !scene.cars.length) { scene = nextScene(); stats(); }
 }
 
 function draw() {

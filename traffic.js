@@ -7,21 +7,24 @@ const COLORS = ['#e67e22', '#3498db', '#ecf0f1', '#9b59b6', '#f1c40f', '#e84393'
 const pick = (arr, rnd) => arr[Math.floor(rnd() * arr.length)];
 
 // Two stop events on screen, sometimes inside a speed zone. badRate = share of cars that break one rule.
-export function newScene(rnd = Math.random, badRate = 0.4) {
-  const a = pick(STOP_TYPES, rnd), b = pick(STOP_TYPES.filter(t => t !== a), rnd);
-  const events = rnd() < 0.35
+// focus = the rule the player misses most: half the scenes are built around it and most breakers break it.
+export function newScene(rnd = Math.random, badRate = 0.4, focus = null) {
+  const want = rnd() < 0.5 ? focus : null;
+  const a = STOP_TYPES.includes(want) ? want : pick(STOP_TYPES, rnd), b = pick(STOP_TYPES.filter(t => t !== a), rnd);
+  const events = want === 'park' || (!want && rnd() < 0.35)
     ? [spawn('park', 60, rnd), spawn(b, 470, rnd)] // no-stopping zone 60..420 below one stop event
     : [spawn(a, 240, rnd), spawn(b, 470, rnd)];
-  if (rnd() < 0.5) events.push(spawn('speed', 20, rnd));
+  if (want === 'speed' || rnd() < 0.5) events.push(spawn('speed', 20, rnd));
   for (const ev of events) ev.empty = false; // pedestrians and trains come and go on their own here
-  return { events, cars: [], left: 8, spawnIn: 0.3, badRate };
+  return { events, cars: [], left: 8, spawnIn: 0.3, badRate, focus };
 }
 
 export const CURB = 335;
 
 function newCar(scene, rnd) {
   const zone = scene.events.find(e => e.type === 'speed');
-  const bad = rnd() < scene.badRate ? pick(scene.events.map(e => e.type), rnd) : null;
+  const types = scene.events.map(e => e.type);
+  const bad = rnd() < scene.badRate ? (types.includes(scene.focus) && rnd() < 0.6 ? scene.focus : pick(types, rnd)) : null;
   // in a no-stopping scene some careful drivers pull over too, but only past the zone's end
   const spot = bad === 'park' ? 120 + rnd() * 180 : scene.events.some(e => e.type === 'park') && rnd() < 0.3 ? 620 : null;
   const lane = spot != null ? LANES[1] : pick(LANES, rnd);
