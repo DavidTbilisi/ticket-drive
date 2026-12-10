@@ -24,11 +24,15 @@ assert.deepEqual(run(spawn('light', 500, () => 0), 60), ['ok']); // green
 assert.deepEqual(run(spawn('stop', 500), 40), ['fine']);
 assert.deepEqual(run(spawn('stop', 500), 40, 420), ['ok']);
 
-assert.deepEqual(run(spawn('zebra', 500), 60), ['fine']);
-assert.deepEqual(run(spawn('zebra', 500), 60, 400), ['ok']);
+assert.deepEqual(run(spawn('zebra', 500, () => 0.9), 60), ['fine']);
+assert.deepEqual(run(spawn('zebra', 500, () => 0.9), 60, 400), ['ok']);
+assert.deepEqual(run(spawn('zebra', 500, () => 0), 60), ['ok']); // empty crossing: drive on
+assert.deepEqual(run(spawn('zebra', 500, () => 0), 60, 400), ['waste']);
 
-assert.deepEqual(run(spawn('rail', 500), 60), ['fine']);
-assert.deepEqual(run(spawn('rail', 500), 60, 400), ['ok']);
+assert.deepEqual(run(spawn('rail', 500, () => 0.9), 60), ['fine']);
+assert.deepEqual(run(spawn('rail', 500, () => 0.9), 60, 400), ['ok']);
+assert.deepEqual(run(spawn('rail', 500, () => 0), 60), ['ok']); // no train signal: drive on
+assert.deepEqual(run(spawn('rail', 500, () => 0), 60, 400), ['waste']);
 
 const sp = spawn('speed', 500, () => 0); // 40 zone
 assert.deepEqual(run(sp, 60), ['fine']);

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket Drive — საპატრულო</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.4 system-ui, sans-serif; background: #1d2b1f; color: #eee;
+         display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; padding: 12px; }
+  #panel { width: min(520px, 100%); }
+  a { color: #9fd; }
+  #score { font-size: 18px; font-weight: bold; }
+  .card { border-radius: 6px; padding: 8px 10px; margin: 8px 0; background: #5a1f1f; border-left: 8px solid #e74c3c; }
+  .card.good { background: #1f4a2a; border-color: #30d158; }
+  #ticket { background: #2c3e2f; border-radius: 6px; padding: 10px; margin: 8px 0; }
+  #ticket img { max-width: 100%; max-height: 240px; display: block; background: #fff; border-radius: 6px; }
+  #ticket li { margin: 4px 0; padding: 6px 8px; border-radius: 6px; background: #3a4f3d; }
+  #ticket li.correct { background: #1e6b34; }
+  #game { position: relative; }
+  canvas { display: block; background: #3a7d44; border-radius: 8px; touch-action: manipulation; cursor: crosshair;
+           width: min(400px, calc(100vw - 12px), calc((100svh - 24px) * 0.625)); height: auto; }
+  #ask { position: absolute; left: 8px; right: 8px; bottom: 8px; background: rgba(15,25,40,.95); border: 2px solid #3498db;
+         border-radius: 8px; padding: 10px; font-size: 15px; }
+  #ask button { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 17px; padding: 10px; cursor: pointer; }
+  @media (max-width: 900px) { body { padding: 6px; gap: 8px; } #game { order: -1; } }
+</style>
+</head>
+<body>
+<div id="panel">
+  <a href="index.html">🚗 თავისუფალი სვლა</a> · <a href="quiz.html">📝 ბილეთები</a>
+  <div id="score"></div>
+  <p style="font-size:13px;opacity:.7">
+    თქვენ პატრული ხართ. უყურეთ მანქანებს: შუქნიშანი, „STOP“, ქვეითები, მატარებელი, სიჩქარე (რადარი მანქანის გვერდით).
+    დამრღვევს შეეხეთ და აირჩიეთ დარღვევა. დაჭერა +50 · არასწორი დარღვევა −20 · უდანაშაულოს გაჩერება −30 · გაშვებული დამრღვევი −20.
+  </p>
+  <div id="ticket" hidden></div>
+  <div id="log"></div>
+</div>
+<div id="game">
+  <canvas id="road" width="400" height="640"></canvas>
+  <div id="ask" hidden></div>
+</div>
+<script type="module" src="patrol.js"></script>
+</body>
+</html>

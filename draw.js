@@ -1,0 +1,70 @@
+// Canvas drawing shared by free drive and patrol. Canvas is 400x640.
+import { ROAD_L, ROAD_R, RAIL_FLASH, lightColor } from './rules.js';
+
+export function drawRoad(ctx, scroll) {
+  ctx.fillStyle = '#3a7d44'; ctx.fillRect(0, 0, 400, 640);
+  ctx.fillStyle = '#2e6236';
+  for (let y = -80; y < 720; y += 80) { const yy = (y + scroll) % 720; ctx.beginPath(); ctx.arc(18, yy, 12, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#555'; ctx.fillRect(ROAD_L, 0, ROAD_R - ROAD_L, 640);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.setLineDash([24, 20]); ctx.lineDashOffset = -scroll;
+  ctx.beginPath(); ctx.moveTo(200, 0); ctx.lineTo(200, 640); ctx.stroke(); ctx.setLineDash([]);
+}
+
+// x, y = car centre
+export function drawCar(ctx, x, y, color, braking) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = color; ctx.fillRect(-16, -25, 32, 50);
+  ctx.fillStyle = '#cdeefa'; ctx.fillRect(-12, -18, 24, 10);
+  ctx.fillStyle = '#111'; for (const [cx, cy] of [[-19, -18], [15, -18], [-19, 8], [15, 8]]) ctx.fillRect(cx, cy, 4, 12);
+  if (braking) { ctx.fillStyle = '#f33'; ctx.fillRect(-14, 22, 8, 3); ctx.fillRect(6, 22, 8, 3); }
+  ctx.restore();
+}
+
+function stopLine(ctx, y) { ctx.fillStyle = '#fff'; ctx.fillRect(ROAD_L, y - 3, ROAD_R - ROAD_L, 6); }
+export function sign(ctx, x, y, fill, ring, text, size = 13) {
+  ctx.beginPath(); ctx.arc(x, y, 17, 0, 7); ctx.fillStyle = fill; ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = ring; ctx.stroke();
+  ctx.fillStyle = '#000'; ctx.font = `bold ${size}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(text, x, y + 5);
+}
+
+// sy maps world y to screen y
+export function drawEvent(ctx, ev, sy) {
+  const y = sy(ev.y);
+  if (ev.type === 'light') {
+    stopLine(ctx, y);
+    ctx.fillStyle = '#111'; ctx.fillRect(366, y - 90, 26, 70);
+    ['red', 'yellow', 'green'].forEach((c, i) => {
+      ctx.beginPath(); ctx.arc(379, y - 78 + i * 23, 9, 0, 7);
+      ctx.fillStyle = lightColor(ev.t) === c ? { red: '#ff3b30', yellow: '#ffd60a', green: '#30d158' }[c] : '#333'; ctx.fill();
+    });
+  } else if (ev.type === 'stop') {
+    stopLine(ctx, y);
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; ctx.lineTo(380 + 18 * Math.cos(a), y - 30 + 18 * Math.sin(a)); }
+    ctx.fillStyle = '#d0021b'; ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center'; ctx.fillText('STOP', 380, y - 26);
+  } else if (ev.type === 'zebra') {
+    ctx.fillStyle = '#fff';
+    for (let x = ROAD_L + 6; x < ROAD_R; x += 28) ctx.fillRect(x, y - 50, 16, 50);
+    sign(ctx, 380, y - 70, '#1e5bd8', '#fff', '🚶', 16);
+    if (ev.px != null) {
+      ctx.fillStyle = '#f39c12'; ctx.beginPath(); ctx.arc(ev.px, y - 25, 10, 0, 7); ctx.fill();
+      ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(ev.px, y - 25, 5, 0, 7); ctx.fill();
+    }
+  } else if (ev.type === 'rail') {
+    stopLine(ctx, y);
+    ctx.fillStyle = '#6b4f2a'; for (let x = 0; x < 400; x += 18) ctx.fillRect(x, y - 75, 8, 40);
+    ctx.fillStyle = '#aaa'; ctx.fillRect(0, y - 68, 400, 4); ctx.fillRect(0, y - 46, 400, 4);
+    const on = ev.flash != null && ev.flash < RAIL_FLASH, blink = Math.floor((ev.flash ?? 0) * 3) % 2;
+    for (const [i, x] of [[0, 370], [1, 390]]) {
+      ctx.beginPath(); ctx.arc(x, y - 14, 7, 0, 7); ctx.fillStyle = on && blink === i ? '#ff3b30' : '#333'; ctx.fill();
+    }
+    if (on && ev.flash > 1.5) { ctx.fillStyle = '#2c3e50'; ctx.fillRect(-500 + (ev.flash - 1.5) * 380, y - 78, 420, 44); }
+  } else if (ev.type === 'speed') {
+    sign(ctx, 380, y - 20, '#fff', '#d0021b', ev.limit);
+    const e = sy(ev.end);
+    sign(ctx, 380, e - 20, '#fff', '#888', ev.limit); ctx.strokeStyle = '#333'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(368, e - 8); ctx.lineTo(392, e - 32); ctx.stroke();
+  }
+}
+

@@ -4,8 +4,14 @@ Learn the Georgian driving-license tickets (1083 questions) by driving.
 
 **Free drive** (`index.html`): drive an endless road and obey the rules at traffic lights, STOP signs,
 zebra crossings, speed zones and railway crossings. A violation costs points (game points, not real fines),
-describes what you did wrong and links the tickets that teach that rule. Those tickets are reset to box 0,
+describes what you did wrong and links the tickets that teach that rule.
+Some zebra and railway crossings are empty: drive on, a needless full stop costs 5 points. Those tickets are reset to box 0,
 so ticket mode shows them first.
+
+**Patrol** (`patrol.html`): you are the police. AI cars drive through traffic lights, STOP signs, zebra and
+railway crossings and speed zones (a radar shows each car's speed); some break a rule. Tap a car to pull it
+over and pick the rule it broke. Catch +50 · wrong rule −20 · innocent driver −30 · violator that got away −20.
+Every result explains the rule and links its tickets.
 
 **Ticket mode** (`quiz.html`): each ticket splits the road into one lane per answer. Steer into the correct lane and drive through its gate.
 
@@ -19,6 +25,7 @@ so ticket mode shows them first.
 python3 -m http.server 8000   # then open http://localhost:8000
 node srs.test.mjs             # self-check of the repetition logic
 node rules.test.mjs           # self-check of the free-drive rules
+node traffic.test.mjs         # careful AI drivers never break a rule
 ```
 
 ## Controls
