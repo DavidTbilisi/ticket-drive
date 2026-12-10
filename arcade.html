@@ -19,6 +19,11 @@
   .gcard { display: block; background: #2c3e2f; border-radius: 10px; padding: 12px; text-decoration: none; color: inherit; }
   .gcard b { font-size: 18px; }
   .gcard small { display: block; opacity: .75; margin: 4px 0 8px; }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .row > * { flex: 1; }
+  .row input { min-width: 0; padding: 10px; font-size: 16px; border-radius: 8px; border: 0; }
+  .file { background: #2c3e2f; color: #eee; padding: 10px; border-radius: 8px; text-align: center; cursor: pointer; }
+  .why { font-size: 14px; opacity: .85; }
   .dl { display: block; width: 100%; margin-top: 8px; background: #2c3e2f; color: #eee; }
   #exam { display: block; width: 100%; font-size: 18px; background: #f1c40f; color: #222; font-weight: bold; }
   /* play */
@@ -87,7 +92,11 @@
     <div id="cards"></div>
     <p id="ready"></p>
     <button id="exam">🎓 გამოცდა: 30 ბილეთი, მაქსიმუმ 3 შეცდომა</button>
+    <button id="mistakes" class="dl"></button>
+    <form id="find" class="row"><input id="num" type="number" min="1" inputmode="numeric" placeholder="ბილეთის ნომერი, მაგ. 412"><button>🔍 გახსნა</button></form>
     <button id="offline" class="dl">📥 ყველა ფოტოს ჩამოტვირთვა ინტერნეტის გარეშე სასწავლად (55 MB)</button>
+    <div class="row"><button id="save">💾 პროგრესის შენახვა ფაილად</button><label class="file">📂 ფაილიდან აღდგენა<input id="load" type="file" accept=".json,application/json" hidden></label></div>
+    <p id="loadmsg"></p>
     <p style="font-size:13px;opacity:.7">ყოველი ბილეთი ერთ თამაშშია. ნასწავლია ბილეთი, რომელსაც 3-ჯერ ზედიზედ სწორად უპასუხეთ. ბილეთები ბრუნდება 1, 3, 7, 14 და 30 დღეში, რომ არ დაგავიწყდეთ; დღეში 20 პასუხი ინახავს 🔥 სერიას. გამოცდა ყველა თამაშს ერთად ურევს.</p>
   </section>
   <section id="play" hidden>

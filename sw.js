@@ -12,7 +12,7 @@ self.addEventListener('fetch', e => {
   e.respondWith(caches.open(CACHE).then(async c => {
     if (url.pathname.includes('/img/')) { const hit = await c.match(e.request); if (hit) return hit; }
     try {
-      const r = await fetch(e.request);
+      const r = await fetch(e.request, { cache: 'no-cache' }); // revalidate, so old and new modules never mix after an update
       if (r.ok) c.put(e.request, r.clone());
       return r;
     } catch {

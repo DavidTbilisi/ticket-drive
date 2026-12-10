@@ -45,6 +45,10 @@ then new tickets. Daily goal: 20 answers; 🔥 counts the days in a row you reac
 **Phone and offline**: installable from the browser (`manifest.webmanifest`). `sw.js` keeps the pages and tickets for offline use;
 the 📥 button in the hub downloads all 532 photos (55 MB). Tap a photo to zoom.
 
+**After a wrong answer** you see the ticket's topic, and the road rule it teaches when `rules.js` links one (about 25 tickets).
+The ticket data has no written explanations. **🔁 My mistakes** drills the tickets you last answered wrong, and **🔍** opens any ticket by number.
+**💾 / 📂** save progress to a file and restore it in another browser or on a phone.
+
 **Ticket mode** (`quiz.html`): each ticket splits the road into one lane per answer. Steer into the correct lane and drive through its gate.
 
 - Wrong answer → crash. The ticket comes back 3 tickets later.
@@ -56,6 +60,7 @@ the 📥 button in the hub downloads all 532 photos (55 MB). Tap a photo to zoom
 ```sh
 python3 -m http.server 8000   # then open http://localhost:8000
 node srs.test.mjs             # spaced repetition, daily streak, pass chance
+node progress.test.mjs        # backup file round trip, mistakes list
 node rules.test.mjs           # self-check of the free-drive rules
 node traffic.test.mjs         # careful AI drivers never break a rule, at any level
 node games.test.mjs           # every ticket has exactly one game; answer parsers

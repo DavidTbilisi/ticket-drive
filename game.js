@@ -1,5 +1,6 @@
 import { buildQueue, MASTERED, GOAL, dailyView } from './srs.js';
 import { boxes, due, daily, answer } from './progress.js';
+import { why } from './ticket.js';
 import { setup } from './app.js';
 import { gameOf } from './games.js';
 
@@ -50,7 +51,7 @@ function finish() {
   const li = $('answers').children;
   li[t.c].className = 'correct';
   if (!ok) { li[lane].className = 'wrong'; shake = 0.5; }
-  $('msg').textContent = ok ? '✓ სწორია!' : `✗ სწორი პასუხია ${t.c + 1}. Enter — შემდეგი`;
+  $('msg').innerHTML = ok ? '✓ სწორია!' : `✗ სწორი პასუხია ${t.c + 1}. Enter — შემდეგი` + why(t);
   stats();
   if (ok) setTimeout(next, 900);
 }

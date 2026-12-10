@@ -1,9 +1,9 @@
 // Hub, game shell and the 8 ticket games (lanes runs in quiz.html). Every answer feeds the shared Leitner boxes.
 import { buildQueue, MASTERED, GOAL, today, dueCount, dailyView, passChance } from './srs.js';
-import { boxes, due, daily, exams, answer, saveExam } from './progress.js';
+import { boxes, due, daily, exams, answer, saveExam, exportAll, importAll, mistakes } from './progress.js';
 import { setup } from './app.js';
 import { GAMES, gameOf, signSets, orderTicket, fits, isYesNo } from './games.js';
-import { esc } from './ticket.js';
+import { esc, why as explain } from './ticket.js';
 
 const $ = id => document.getElementById(id);
 const tickets = await (await fetch('tickets.json')).json();
@@ -11,7 +11,7 @@ const game = new Map(tickets.map(t => [t.id, gameOf(t)]));
 const best = JSON.parse(localStorage.getItem('td-arcade') || '{}'); // best score per game
 const learned = list => list.filter(t => (boxes[t.id] ?? 0) >= MASTERED).length;
 const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
-const params = new URLSearchParams(location.search), g = params.get('g'), exam = params.has('exam');
+const params = new URLSearchParams(location.search), g = params.get('g'), exam = params.has('exam'), mist = params.has('mistakes');
 const EXAM_N = 30, EXAM_MAX_WRONG = 3, EXAM_MIN = 30;
 
 let pool, queue, t, lives, score, wrong, done, wrongIds, locked, tick, examEnd;
@@ -35,6 +35,26 @@ function hub() {
   }).join('');
   $('exam').onclick = () => { location.href = 'arcade.html?exam'; };
   $('offline').onclick = download;
+  const m = mistakes(tickets).length;
+  $('mistakes').textContent = `🔁 ჩემი შეცდომები (${m})`;
+  $('mistakes').disabled = !m;
+  $('mistakes').onclick = () => { location.href = 'arcade.html?mistakes'; };
+  $('find').onsubmit = e => {
+    e.preventDefault();
+    const id = +$('num').value;
+    if (game.has(id)) location.href = `arcade.html?g=${game.get(id)}&t=${id}`;
+    else $('num').value = '';
+  };
+  $('save').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([exportAll()], { type: 'application/json' }));
+    a.download = `ticket-drive-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+  };
+  $('load').onchange = async e => {
+    try { importAll(await e.target.files[0].text()); location.reload(); }
+    catch { $('loadmsg').textContent = '✗ ეს ფაილი Ticket Drive-ის ასლი არ არის.'; }
+  };
 }
 
 // fetch every photo once so sw.js keeps it for offline use
@@ -50,19 +70,21 @@ async function download() {
 
 function play() {
   $('play').hidden = false;
-  pool = exam ? shuffle(tickets).slice(0, EXAM_N) : tickets.filter(x => game.get(x.id) === g);
-  queue = exam ? [...pool] : buildQueue(pool, boxes, Math.random, due);
+  pool = exam ? shuffle(tickets).slice(0, EXAM_N) : mist ? shuffle(mistakes(tickets)) : tickets.filter(x => game.get(x.id) === g);
+  queue = exam || mist ? [...pool] : buildQueue(pool, boxes, Math.random, due);
   const first = pool.find(x => x.id === +params.get('t')); // arcade.html?g=signs&t=147 opens that ticket first
   if (first) queue = [first, ...queue.filter(x => x !== first)];
   lives = 3; score = wrong = done = 0; wrongIds = [];
-  $('hint').textContent = exam ? `გამოცდა: ${EXAM_N} შემთხვევითი ბილეთი ყველა თამაშიდან, ${EXAM_MIN} წუთი, მაქსიმუმ ${EXAM_MAX_WRONG} შეცდომა.` : GAMES[g].hint;
+  $('hint').textContent = exam ? `გამოცდა: ${EXAM_N} შემთხვევითი ბილეთი ყველა თამაშიდან, ${EXAM_MIN} წუთი, მაქსიმუმ ${EXAM_MAX_WRONG} შეცდომა.`
+    : mist ? 'ბილეთები, რომლებზეც ბოლოს შეცდით. სწორი პასუხი ბილეთს სიიდან აშორებს, შეცდომა — ცოტა ხანში დააბრუნებს.' : GAMES[g].hint;
   if (exam) { examEnd = Date.now() + EXAM_MIN * 60e3; setInterval(clock, 1000); }
   next();
 }
 
 function head() {
   const fuel = `<span class="gauge"><i style="width:${lives * 100 / 3}%"></i></span>`;
-  $('head').innerHTML = exam
+  $('head').innerHTML = mist ? `🔁 შეცდომები · დარჩა ${queue.length} · დღეს ${dailyView(daily).count}/${GOAL} 🔥${dailyView(daily).streak}`
+    : exam
     ? `🎓 ${done}/${EXAM_N} · შეცდომა ${wrong}/${EXAM_MAX_WRONG} · ⏱ <span id="clock"></span>`
     : `${GAMES[g].icon} ${GAMES[g].name} · ${g === 'fuel' ? fuel : '❤'.repeat(lives) + '🖤'.repeat(3 - lives)} · ქულა ${score} · ნასწავლი ${learned(pool)}/${pool.length} · დღეს ${dailyView(daily).count}/${GOAL} 🔥${dailyView(daily).streak}`;
   if (exam) clock();
@@ -77,6 +99,7 @@ function clock() {
 function next() {
   clearInterval(tick); $('feedback').innerHTML = ''; locked = false;
   if (exam && (done === EXAM_N || Date.now() > examEnd)) return examOver();
+  if (mist && !queue.length) { $('stage').innerHTML = '<p class="q">🎉 შეცდომები აღარ დარჩა!</p><a class="mount" href="arcade.html">⬅ თამაშები</a>'; head(); return; }
   if (!queue.length) queue = buildQueue(pool, boxes, Math.random, due);
   t = queue[0];
   head();
@@ -91,12 +114,12 @@ function pick(i, why) {
   const ok = i === t.c;
   answer(queue, ok);
   if (exam && !ok) queue.splice(queue.lastIndexOf(t), 1); // the exam asks each ticket once
-  if (exam) { done++; if (!ok) { wrong++; wrongIds.push(t.id); } } else if (ok) score++; else lives--;
+  if (exam) { done++; if (!ok) { wrong++; wrongIds.push(t.id); } } else if (mist) {} else if (ok) score++; else lives--;
   head();
   if (ok) { $('feedback').innerHTML = '<div class="card good">✓ სწორია!</div>'; setTimeout(next, 900); return; }
   const over = !exam && lives === 0;
   $('feedback').innerHTML = `<div class="card">${why === 'time' ? '⏱ დრო ამოიწურა' : '✗ არასწორია'} — ბილეთი #${t.id}` +
-    `<ol>${t.a.map((a, k) => `<li${k === t.c ? ' class="correct"' : ''}>${esc(a)}${k === i ? ' ✗' : ''}</li>`).join('')}</ol></div>` +
+    `<ol>${t.a.map((a, k) => `<li${k === t.c ? ' class="correct"' : ''}>${esc(a)}${k === i ? ' ✗' : ''}</li>`).join('')}</ol>${explain(t)}</div>` +
     `<button id="next">${over ? '🏁 შედეგი' : '▶ შემდეგი'}</button>`;
   $('next').onclick = over ? runOver : next;
   $('next').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -219,4 +242,4 @@ const RENDER = {
 };
 
 setup();
-if (exam || GAMES[g]) play(); else hub(); // last: the game pieces above must exist first
+if (exam || mist || GAMES[g]) play(); else hub(); // last: the game pieces above must exist first
