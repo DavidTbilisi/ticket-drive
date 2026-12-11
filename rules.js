@@ -2,27 +2,27 @@
 export const ROAD_L = 40, ROAD_R = 360, PX_PER_KMH = 6, LIGHT_CYCLE = 9.5, RAIL_FLASH = 6;
 
 const cat = (...c) => t => c.includes(t.cat);
-// fine in points (game points, not real legal amounts); tickets = ids in tickets.json that teach the rule;
+// fine in points (game points, not real legal amounts), typical fine 30 = 2x the −15 needless-stop penalty: bigger fines make braking at every event outscore learning the rules; tickets = ids in tickets.json that teach the rule;
 // about = more tickets for the lesson after a mistake (shortcut: matched by topic or keyword, hand-pick if lessons feel off-topic)
 export const RULES = {
-  light: { name: '🚦 წითელი შუქი', fine: 100, tickets: [332, 313, 331], about: cat('შუქნიშნის სიგნალები'),
+  light: { name: '🚦 წითელი შუქი', fine: 30, tickets: [332, 313, 331], about: cat('შუქნიშნის სიგნალები'),
     text: () => 'გაიარეთ შუქნიშნის წითელ სიგნალზე. წითელზე უნდა გაჩერდეთ „სდექ“ ხაზთან. ყვითელზე გავლა დასაშვებია მხოლოდ თუ მკვეთრი დამუხრუჭების გარეშე ვერ გაჩერდებით.' },
-  stop: { name: '🛑 STOP ნიშანი', fine: 50, tickets: [133, 369], about: cat('პრიორიტეტის ნიშნები'),
+  stop: { name: '🛑 STOP ნიშანი', fine: 15, tickets: [133, 369], about: cat('პრიორიტეტის ნიშნები'),
     text: () => '„STOP“ ნიშანთან არ გაჩერდით. ამ ნიშანთან „სდექ“ ხაზის წინ სრული გაჩერება სავალდებულოა, მაშინაც კი, როცა გზა თავისუფალია.' },
-  zebra: { name: '🚶 ქვეითთა გადასასვლელი', fine: 100, tickets: [831, 70], about: t => /ქვეით/.test(t.q),
+  zebra: { name: '🚶 ქვეითთა გადასასვლელი', fine: 30, tickets: [831, 70], about: t => /ქვეით/.test(t.q),
     text: () => 'ქვეითთა გადასასვლელზე შეხვედით, როცა მასზე ქვეითი გადადიოდა. ქვეითს გზა უნდა დაუთმოთ.' },
-  speed: { name: '⚠ სიჩქარე', fine: 50, tickets: [168, 573], about: cat('მოძრაობის სიჩქარე'),
+  speed: { name: '⚠ სიჩქარე', fine: 15, tickets: [168, 573], about: cat('მოძრაობის სიჩქარე'),
     text: ev => `გადააჭარბეთ სიჩქარის შეზღუდვას: ნიშანი ${ev.limit} კმ/სთ, თქვენ — ${ev.at} კმ/სთ.` },
-  park: { name: '🅿 გაჩერება აკრძალულია', fine: 50, tickets: [172, 631, 647],
+  park: { name: '🅿 გაჩერება აკრძალულია', fine: 15, tickets: [172, 631, 647],
     text: () => 'გაჩერდით ნიშნის „გაჩერება აკრძალულია“ მოქმედების ზონაში (ყვითელი ხაზი ბორდიურთან). აქ გაჩერება და დგომა აკრძალულია; შუქნიშანთან ან რიგში ლოდინი გაჩერებად არ ითვლება.' },
-  rail: { name: '🚂 რკინიგზა', fine: 200, tickets: [702, 714, 720], about: cat('რკინიგზის გადასასვლელი'),
+  rail: { name: '🚂 რკინიგზა', fine: 60, tickets: [702, 714, 720], about: cat('რკინიგზის გადასასვლელი'),
     text: () => 'რკინიგზის გადასასვლელზე შეხვედით მოციმციმე წითელ სიგნალზე. ეს სიგნალი კრძალავს გადასასვლელზე შესვლას.' },
-  yield: { name: '🔻 გზის დათმობა', fine: 100, tickets: [132, 690, 655], about: cat('პრიორიტეტის ნიშნები', 'გზაჯვარედინის გავლა'),
+  yield: { name: '🔻 გზის დათმობა', fine: 30, tickets: [132, 690, 655], about: cat('პრიორიტეტის ნიშნები', 'გზაჯვარედინის გავლა'),
     text: () => 'ნიშანი „გზა დაუთმეთ“: გზაჯვარედინზე გახვედით, როცა მთავარ გზაზე მანქანა მოდიოდა. ამ ნიშანთან მთავარ გზაზე მოძრავს გზა უნდა დაუთმოთ; გაჩერება სავალდებულო არაა, თუ გზა თავისუფალია.' },
   // patrol only: decided in traffic.js
-  lights: { name: '🔦 ფარები ღამით', fine: 50, tickets: [436, 78],
+  lights: { name: '🔦 ფარები ღამით', fine: 15, tickets: [436, 78],
     text: () => 'ბნელ დროს მოძრაობდით ჩაურთავი ფარებით. დღე-ღამის ბნელ დროს ჩართული უნდა იყოს ახლო ან შორი განათების ფარები.' },
-  solid: { name: '⛔ უწყვეტი ხაზი', fine: 100, tickets: [841, 538, 571],
+  solid: { name: '⛔ უწყვეტი ხაზი', fine: 30, tickets: [841, 538, 571],
     text: () => 'ზოლი შეიცვალეთ უწყვეტ ხაზზე. უწყვეტი ხაზის გადაკვეთა აკრძალულია; ზოლის შეცვლა და გასწრება შეიძლება მხოლოდ იქ, სადაც ხაზი წყვეტილია.' },
 };
 

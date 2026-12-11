@@ -9,7 +9,7 @@ what you did wrong, then 2 tickets about that rule with the right answer marked.
 (`lesson` in `rules.js`, counts in localStorage `td-lessons`), so repeated mistakes work through about 200 tickets: the rule's hand-picked tickets,
 then its topic (traffic lights, priority signs, intersections, speed, railway) or every ticket that mentions pedestrians.
 Tap a sign (or the speed sign in the corner) to pause and read what it means (`MEANING` in `drive.js`, tap spots in `signSpots` in `draw.js`).
-Some zebra, railway and give-way crossings are empty: drive on, a needless full stop costs 5 points. Those tickets are reset to box 0,
+Some zebra, railway and give-way crossings are empty: drive on, a needless full stop costs 15 points. Those tickets are reset to box 0,
 so ticket mode shows them first.
 
 **Sign road** (`index.html?road=warn`, `prohib`, … one of 8 families, picked in the menu above the score): the road shows the signs of one family

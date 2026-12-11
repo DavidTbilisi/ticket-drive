@@ -148,7 +148,7 @@ function update(dt) {
   for (const ev of events) {
     const r = ev.type === 'junction' ? pass(ev, prev, pos, carX) : ev.type === 'plate' ? undefined : tick(ev, prev, pos, v, dt);
     if (r === 'fine') fine(ev);
-    if (r === 'waste') { score -= 5; toast = 1.2; toastText = '−5 ზედმეტი გაჩერება'; toastRGB = '255,200,60'; stats(); }
+    if (r === 'waste') { score -= 15; toast = 1.2; toastText = '−15 ზედმეტი გაჩერება'; toastRGB = '255,200,60'; stats(); }
     if (r === 'ok') {
       if (ev.type === 'junction') recordSign(ev.sign, true);
       if (++run > (best[MODE] ?? 0)) { best[MODE] = run; localStorage.setItem('td-drive-best', JSON.stringify(best)); }

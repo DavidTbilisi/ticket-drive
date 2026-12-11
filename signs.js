@@ -311,7 +311,7 @@ export const laneOf = x => x < 147 ? 'L' : x < 253 ? 'S' : 'R'; // road 40..360 
 // a sign as a rule for the mistake lesson (same shape as RULES in rules.js)
 export const signRule = code => {
   const s = SIGNS[code], island = s.place === 'island';
-  return { name: `ნიშანი ${s.name}`, fine: 100, tickets: s.tickets,
+  return { name: `ნიშანი ${s.name}`, fine: 30, tickets: s.tickets,
     text: ev => island ? `დაბრკოლებას გვერდი აუარეთ არასწორი მხრიდან. ეს ნიშანი უშვებს მხოლოდ: ${[...s.go].map(d => DIR[d]).join(', ')}.`
       : `წახვედით ${DIR[ev.lane]}, ეს ნიშანი კი უშვებს მხოლოდ: ${[...s.go].map(d => DIR[d]).join(', ')}.` };
 };
