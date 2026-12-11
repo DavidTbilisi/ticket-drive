@@ -40,8 +40,12 @@ function arrows(ctx, x, y, dirs, c) {
     ctx.beginPath(); ctx.moveTo(hx + ux * 5, hy + uy * 5); ctx.lineTo(hx - uy * 5, hy + ux * 5); ctx.lineTo(hx + uy * 5, hy - ux * 5); ctx.fill();
   }
 }
-// a sign from signs.js: look = { shape, fill, ring, ink, text, arrow, slash, bar }
-export function roadSign(ctx, x, y, look) {
+// a sign from signs.js: its Figma artwork once loaded; until then (or if missing) its look = { shape, fill, ring, ink, text, arrow, slash, bar }
+const art = {};
+export function roadSign(ctx, x, y, code) {
+  const img = art[code] ??= Object.assign(new Image(), { src: `img/signs/${code}.png` });
+  if (img.naturalWidth) { const k = 40 / Math.max(img.naturalWidth, img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k; return ctx.drawImage(img, x - w / 2, y - h / 2, w, h); }
+  const look = SIGNS[code].look ?? { shape: 'rect', text: code };
   const { shape = 'circle', fill = '#fff', ring, ink = '#000', text, arrow, slash, bar } = look;
   ctx.beginPath();
   if (shape === 'tri') { ctx.moveTo(x, y - 18); ctx.lineTo(x + 20, y + 15); ctx.lineTo(x - 20, y + 15); ctx.closePath(); }
@@ -110,7 +114,7 @@ export function drawEvent(ctx, ev, sy) {
   } else if (ev.type === 'solid') {
     ctx.fillStyle = '#fff'; ctx.fillRect(198, sy(ev.end), 4, ev.end - ev.y); // solid centre line: no lane change
   } else if (ev.type === 'plate') {
-    roadSign(ctx, 380, y, SIGNS[ev.sign].look);
+    roadSign(ctx, 380, y, ev.sign);
   } else if (ev.type === 'junction') {
     const s = SIGNS[ev.sign], [sx, so] = signAt(ev);
     if (s.place === 'island') { // traffic island in the middle third
@@ -122,7 +126,7 @@ export function drawEvent(ctx, ev, sy) {
       ctx.beginPath(); for (const x of [147, 253]) { ctx.moveTo(x, y); ctx.lineTo(x, y + 260); } ctx.stroke(); ctx.setLineDash([]);
       for (const [x, d] of [[93, 'L'], [200, 'S'], [307, 'R']]) { ctx.save(); ctx.translate(x, y + 80); ctx.scale(2, 2); arrows(ctx, 0, 0, d, '#fff'); ctx.restore(); }
     }
-    roadSign(ctx, sx, y + so, s.look);
+    roadSign(ctx, sx, y + so, ev.sign);
   } else if (ev.type === 'speed') {
     sign(ctx, 380, y - 20, '#fff', '#d0021b', ev.limit);
     const e = sy(ev.end);

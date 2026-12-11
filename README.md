@@ -12,12 +12,13 @@ Tap a sign (or the speed sign in the corner) to pause and read what it means (`M
 Some zebra, railway and give-way crossings are empty: drive on, a needless full stop costs 5 points. Those tickets are reset to box 0,
 so ticket mode shows them first.
 
-**Sign road** (`index.html?road=prohib` or `?road=mandatory`, picked in the menu above the score): the road shows the signs of one family
-(47 signs, `SIGNS` in `signs.js`, each linked to the tickets whose picture shows it). At a junction, be in the lane the sign allows
+**Sign road** (`index.html?road=warn`, `prohib`, … one of 8 families, picked in the menu above the score): the road shows the signs of one family
+(all 289 signs of Annex 1 from the Figma file, `SIGNS` in `signs.js`, artwork in `img/signs/<code>.png`; the 47 prohibitory and mandatory
+signs are linked to the tickets whose picture shows them, the rest not yet). Only prohibitory and mandatory signs make junctions. At a junction, be in the lane the sign allows
 (a 🧭 navigator suggests a direction the sign may forbid); a wrong lane pauses and shows that sign's tickets. Other signs stand by the road: tap them to learn.
 
 **Sign stats** (📊 under the score): each sign's right answers out of all answers, from sign-road junctions and from every ticket whose picture shows it.
-Three right in a row = known; the header counts known signs out of 47. The score line shows the clean-pass streak and its record per road.
+Three right in a row = known; the header counts known signs out of 289. The list shows each sign's picture. The score line shows the clean-pass streak and its record per road.
 
 **Steering wheel / gamepad** (`wheel.js`, browser Gamepad API): the wheel steers, the pedals drive, any wheel button continues after a lesson.
 Pedals differ per model, so the first time the page asks you to press gas, then brake, fully and let go (saved per device; 🔁 redoes it). An Xbox-style pad needs no setup.
@@ -90,7 +91,7 @@ node games.test.mjs           # every ticket has exactly one game; answer parser
 
 ## Controls
 
-Free drive: `↑` gas · `↓`/`Space` brake · `←` `→` steer.
+Free drive: `↑` gas · `↓`/`Space` brake · `←` `→` steer · `C` or ⏲ fixes the current speed (brake cancels, gas raises it).
 
 Ticket mode: `←` `→` or `1`–`4` change lane · hold `↑` / `Space` to drive · `Enter` continue after a crash. On a phone, use the on-screen buttons.
 

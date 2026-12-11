@@ -25,18 +25,20 @@
   #sign-table td, #sign-table th { padding: 4px 6px; border-bottom: 1px solid var(--surface); text-align: left; }
   #sign-table th { font: bold 13px var(--mono); color: var(--mode); padding-top: 12px; }
   #sign-table td:first-child, #sign-table td:last-child { white-space: nowrap; font-family: var(--mono); }
+  #sign-table img { height: 24px; vertical-align: middle; }
+  .sign-art { display: block; height: 90px; margin: 0 auto 8px; }
 </style>
 </head>
 <body class="m-drive">
 <header class="top"><b>[ DL ]<span> DRIVELAB</span></b><a href="patrol.html">🚓 საპატრულო</a><a href="quiz.html">📝 ბილეთები</a><a href="arcade.html">🎮 თამაშები</a></header>
 <div id="panel">
-  <p><select id="road-mode"><option value="">🛣 ჩვეულებრივი გზა</option><option value="prohib">⛔ ნიშნების გზა: ამკრძალავი</option><option value="mandatory">🔵 ნიშნების გზა: მიმთითებელი</option></select></p>
+  <p><select id="road-mode"><option value="">🛣 ჩვეულებრივი გზა</option><option value="warn">⚠ ნიშნების გზა: მაფრთხილებელი</option><option value="priority">🔶 ნიშნების გზა: პრიორიტეტის</option><option value="prohib">⛔ ნიშნების გზა: ამკრძალავი</option><option value="mandatory">🔵 ნიშნების გზა: მიმთითებელი</option><option value="special">🟦 ნიშნების გზა: განსაკუთრებულ მითითებათა</option><option value="service">🛠 ნიშნების გზა: სერვისის</option><option value="info">ℹ ნიშნების გზა: საინფორმაციო</option><option value="extra">➕ ნიშნების გზა: დამატებითი დაფები</option></select></p>
   <p id="wheel" hidden><span id="wheel-msg"></span> <button id="wheel-reset">🔁 პედლების მორგება</button></p>
   <details id="sign-stats"><summary id="sign-sum"></summary>
     <p class="small">●●○ = სწორი პასუხები ზედიზედ; 3 ზედიზედ = ✅ ვიცი. ითვლება ნიშნების გზის გზაჯვარედინები და ყველა ბილეთი, რომლის სურათზეც ეს ნიშანია.</p>
     <table id="sign-table"></table></details>
   <p class="small">
-    <kbd>↑</kbd> გაზი · <kbd>↓</kbd>/<kbd>Space</kbd> მუხრუჭი · <kbd>←</kbd><kbd>→</kbd> საჭე. სათამაშო საჭე ან ჯოისტიკიც მუშაობს.
+    <kbd>↑</kbd> გაზი · <kbd>↓</kbd>/<kbd>Space</kbd> მუხრუჭი · <kbd>←</kbd><kbd>→</kbd> საჭე · <kbd>C</kbd>/⏲ სიჩქარის ფიქსაცია (მუხრუჭი თიშავს, გაზი ზრდის). სათამაშო საჭე ან ჯოისტიკიც მუშაობს.
     დაიცავით წესები: შუქნიშანი, „STOP“, ქვეითთა გადასასვლელი, სიჩქარე, რკინიგზა.
     დააჭირეთ ნიშანს, რომ გაიგოთ მისი მნიშვნელობა.
     შეცდომისას თამაში ჩერდება და გაჩვენებთ ამ წესის ბილეთებს სწორი პასუხით.
@@ -51,7 +53,7 @@
   <div id="lesson" class="win" hidden></div>
   <canvas id="road" width="400" height="640"></canvas>
   <div id="pads" class="pads"><!-- steering under the left thumb, pedals under the right -->
-    <button data-k="ArrowLeft">←</button><button data-k="ArrowRight">→</button><button data-k="ArrowDown">↓</button><button data-k="ArrowUp" class="primary">↑</button>
+    <button data-k="ArrowLeft">←</button><button data-k="ArrowRight">→</button><button id="cruise" title="ფიქსირებული სიჩქარე (C)">⏲</button><button data-k="ArrowDown">↓</button><button data-k="ArrowUp" class="primary">↑</button>
   </div>
 </div>
 <script type="module" src="drive.js"></script>
