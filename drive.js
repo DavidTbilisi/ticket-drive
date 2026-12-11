@@ -23,6 +23,7 @@ let v = 0, pos = 0, carX = 280, nextY = 900, events = [], score = 0, fines = 0, 
 const keys = new Set();
 // steering wheel / gamepad: pedal axes learned once per device (wheel.js), then read every frame
 const maps = JSON.parse(localStorage.getItem('td-wheel') || '{}');
+let cruise = 0; // fixed speed (km/h), 0 = off
 let pad = null, calib = null, padBtn = false, braking = false;
 function wheel() {
   const gp = [...(navigator.getGamepads?.() ?? [])].find(Boolean);
@@ -51,7 +52,7 @@ function stats() {
     const cs = all.filter(c => SIGNS[c].fam === f);
     return `<tr><th colspan="3">${FAMILIES[f]}: ${cs.filter(c => isKnown(signStats, c)).length}/${cs.length}</th></tr>` + cs.map(c => {
       const s = signStats[c] ?? { ok: 0, n: 0, run: 0 };
-      return `<tr><td>${isKnown(signStats, c) ? '✅' : '●'.repeat(Math.min(s.run, 2)) + '○'.repeat(3 - Math.min(s.run, 2))}</td><td>${c} ${esc(SIGNS[c].name)}</td><td>✓ ${s.ok}/${s.n}</td></tr>`;
+      return `<tr><td>${isKnown(signStats, c) ? '✅' : '●'.repeat(Math.min(s.run, 2)) + '○'.repeat(3 - Math.min(s.run, 2))}</td><td><img src="img/signs/${c}.png" alt="" loading="lazy" onerror="this.remove()"> ${c} ${esc(SIGNS[c].name)}</td><td>✓ ${s.ok}/${s.n}</td></tr>`;
     }).join('');
   }).join('');
 }
@@ -71,7 +72,7 @@ function fine(ev) {
   stats();
   // freeze on the mistake and teach it: the rule, then its tickets with the right answer
   const p = pool(r, tickets);
-  paused = true; keys.clear();
+  paused = true; keys.clear(); cruise = 0;
   $('lesson').innerHTML = `<h2>✋ ${r.name}</h2><p>${esc(r.text(ev))}</p>` + ts.map(t => `<div class="card">${card(t)}</div>`).join('') +
     `<button id="go">▶ გაგრძელება <kbd>Enter</kbd></button><p class="learnt">ამ წესის ბილეთები: ${p.filter(t => seen[t.id]).length}/${p.length} ნანახი</p>`;
   $('lesson').hidden = false; $('lesson').scrollTop = 0;
@@ -91,10 +92,10 @@ function explain(kind, ev) {
   let html;
   if (kind === 'sign') { // signs.js sign: its name, what it allows here, its tickets with the right answer
     const s = SIGNS[ev.sign];
-    html = `<h2 class="sign">${esc(s.name)}</h2>` + (s.go ? `<p>აქ ნებადართულია: ${[...s.go].map(d => DIR[d]).join(', ')}</p>` : '') +
+    html = `<img class="sign-art" src="img/signs/${ev.sign}.png" alt="" onerror="this.remove()"><h2 class="sign">${ev.sign} ${esc(s.name)}</h2>` + (s.go ? `<p>აქ ნებადართულია: ${[...s.go].map(d => DIR[d]).join(', ')}</p>` : '') +
       lesson(signRule(ev.sign), tickets, seen, 3).map(t => `<div class="card">${card(t)}</div>`).join('');
   } else { const [name, text] = MEANING[kind](ev); html = `<h2 class="sign">${esc(name)}</h2><p>${esc(text)}</p>`; }
-  paused = true; keys.clear();
+  paused = true; keys.clear(); cruise = 0;
   $('lesson').innerHTML = html + `<button id="go">▶ გაგრძელება <kbd>Enter</kbd></button>`;
   $('lesson').hidden = false; $('lesson').scrollTop = 0;
   $('go').onclick = resume;
@@ -114,6 +115,7 @@ function resume() { paused = false; $('lesson').hidden = true; }
 addEventListener('keydown', e => {
   if (paused) { if (e.key === 'Enter') resume(); return; }
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
+  if (e.key === 'c' || e.key === 'C') return toggleCruise();
   keys.add(e.key);
 });
 addEventListener('keyup', e => keys.delete(e.key));
@@ -121,13 +123,17 @@ for (const b of document.querySelectorAll('#pads button')) {
   b.onpointerdown = () => keys.add(b.dataset.k);
   b.onpointerup = b.onpointerleave = b.onpointercancel = () => keys.delete(b.dataset.k);
 }
+const toggleCruise = () => { cruise = cruise || v < 5 ? 0 : Math.round(v); };
+$('cruise').onclick = toggleCruise;
 $('pads').oncontextmenu = e => e.preventDefault(); // long-press would open a menu instead of holding gas
 
 function update(dt) {
   const brake = Math.max(keys.has('ArrowDown') || keys.has(' ') ? 1 : 0, pad?.brake ?? 0), gas = Math.max(keys.has('ArrowUp') ? 1 : 0, pad?.gas ?? 0);
   const steer = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0) || (pad?.steer ?? 0);
   braking = brake > 0.05;
+  if (braking) cruise = 0;
   v = Math.max(0, Math.min(MAX_V, v + (braking ? -60 * brake : gas > 0.05 ? 25 * gas : -5) * dt));
+  if (cruise) cruise = v = Math.max(cruise, v); // gas raises the fixed speed, nothing else lowers it
   carX = Math.max(ROAD_L + 20, Math.min(ROAD_R - 20, carX + steer * 180 * dt));
   const prev = pos;
   pos += v * PX_PER_KMH * dt;
@@ -162,6 +168,8 @@ function draw() {
   ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(8, 8, 120, 40);
   ctx.fillStyle = zone && v > zone.limit + 5 ? '#ff6b5b' : '#fff'; ctx.font = 'bold 22px system-ui'; ctx.textAlign = 'left';
   ctx.fillText(`${Math.round(v)} კმ/სთ`, 16, 36);
+  $('cruise').classList.toggle('on', !!cruise);
+  if (cruise) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(8, 50, 120, 24); ctx.fillStyle = '#f5e65e'; ctx.font = 'bold 14px system-ui'; ctx.fillText(`⏲ ${cruise} ფიქს.`, 16, 67); }
   if (zone) sign(ctx, 150, 28, '#fff', '#d0021b', zone.limit);
   const j = events.find(e => e.type === 'junction' && e.y > pos && e.y - pos < 700);
   if (j) { // navigator: where you'd like to go; the sign may forbid it

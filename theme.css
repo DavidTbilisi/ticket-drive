@@ -62,6 +62,7 @@ button.primary::before { content: '[ '; } button.primary::after { content: ' ]';
 :is(.tcard, #lesson .card, #ticket) li { margin: 4px 0; padding: 6px 8px; background: var(--surface); opacity: .5; list-style: none; }
 :is(.tcard, #lesson .card, #ticket) :is(ol, ul) { padding: 0; }
 :is(.tcard, #lesson .card, #ticket) li.correct { background: var(--good-bg); border-left: 4px solid var(--good); opacity: 1; font-weight: bold; }
+.pads button.on { background: var(--accent); color: var(--ink); }
 .pads .primary::before, .pads .primary::after { content: none; }
 @media (max-width: 480px) { /* phone: header on one line, chips keep their colour */
   .top { padding: 5px 6px; gap: 6px; flex-wrap: nowrap; } .top b span { display: none; }
