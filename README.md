@@ -12,6 +12,16 @@ Tap a sign (or the speed sign in the corner) to pause and read what it means (`M
 Some zebra, railway and give-way crossings are empty: drive on, a needless full stop costs 5 points. Those tickets are reset to box 0,
 so ticket mode shows them first.
 
+**Sign road** (`index.html?road=prohib` or `?road=mandatory`, picked in the menu above the score): the road shows the signs of one family
+(47 signs, `SIGNS` in `signs.js`, each linked to the tickets whose picture shows it). At a junction, be in the lane the sign allows
+(a 🧭 navigator suggests a direction the sign may forbid); a wrong lane pauses and shows that sign's tickets. Other signs stand by the road: tap them to learn.
+
+**Sign stats** (📊 under the score): each sign's right answers out of all answers, from sign-road junctions and from every ticket whose picture shows it.
+Three right in a row = known; the header counts known signs out of 47. The score line shows the clean-pass streak and its record per road.
+
+**Steering wheel / gamepad** (`wheel.js`, browser Gamepad API): the wheel steers, the pedals drive, any wheel button continues after a lesson.
+Pedals differ per model, so the first time the page asks you to press gas, then brake, fully and let go (saved per device; 🔁 redoes it). An Xbox-style pad needs no setup.
+
 **Patrol** (`patrol.html`): you are the police. AI cars drive through traffic lights, STOP signs, zebra and
 railway crossings, give-way signs, speed zones (a radar shows each car's speed), no-stopping zones, solid-line zones
 (no lane change) and night roads (cars without headlights); some break a rule. Tap a car to pull it
@@ -62,6 +72,10 @@ The ticket data has no written explanations. **🔁 My mistakes** drills the tic
 - Wrong answer → crash. The ticket comes back 3 tickets later.
 - Right answer → the ticket moves up a Leitner box (0–5). Box ≥ 3 counts as learned.
 - Progress is saved in the browser (localStorage: td-boxes, td-due, td-daily, td-exams).
+
+**Look** (`theme.css`): mobile first (header, road, then controls on a phone; panel beside the road from 900 px) in the retro
+"archive" style of the Figma file "DriveLab — 2D Driving Academy": its DriveLab / Theme colours, Roboto Mono labels, 2 px outlines,
+hard offset shadows, colour-coded modes (drive yellow, patrol green, tickets orange, games as folders) and windows with a title bar for lessons.
 
 ## Run
 

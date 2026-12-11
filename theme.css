@@ -1,0 +1,69 @@
+/* DriveLab theme from the Figma file "DriveLab — 2D Driving Academy":
+   colours = page 00 · Design system (DriveLab / Theme variables); retro look = 01 · Components › 05 / Retro archive patterns
+   ([ FILE SYSTEM ] · bold outlines · offset elevation · colour-coded modes). Mobile first: one column, game on top. */
+:root {
+  --canvas: #161715; --panel: #242622; --surface: #353832; --border: #707169;
+  --text: #ece9dd; --muted: #b4b3a8; --accent: #f5e65e; --warning: #dba536; --danger: #e27d72;
+  --road: #454542; --grass: #76816c; --paint: #f7f2dc;
+  /* retro archive patterns */
+  --ink: #171713; --shadow: #111210; --card: #30332e;
+  --m-drive: #f5e65e; --m-patrol: #8cd66d; --m-dispatch: #78a9f8; --m-signs: #e98eb9; --m-exam: #b49af3; --m-review: #e7a05e;
+  --mode: var(--m-drive); /* each page sets its own mode colour on <body> */
+  --mono: "Roboto Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+  /* not in the Figma variables: tints for right/wrong answers, taken from its ticket states */
+  --good: #8cd66d; --good-bg: #3d4a3a; --bad-bg: #6a3934;
+  color-scheme: dark;
+}
+.m-drive { --mode: var(--m-drive); } .m-patrol { --mode: var(--m-patrol); } .m-review { --mode: var(--m-review); } .m-exam { --mode: var(--m-exam); }
+
+* { box-sizing: border-box; }
+body { margin: 0; padding: 8px; font: 16px/1.4 Inter, system-ui, sans-serif; background: var(--canvas); color: var(--text);
+       display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; align-items: flex-start; gap: 10px; }
+a { color: var(--mode); }
+h1, h2 { letter-spacing: -.01em; }
+kbd { font: 12px var(--mono); background: var(--card); border: 1px solid var(--border); padding: 0 4px; }
+.small { font-size: 13px; color: var(--muted); }
+
+/* header: [ DL ] DRIVELAB + module chips */
+.top { flex: 0 0 100%; order: -2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+       border: 2px solid var(--border); background: var(--panel); padding: 6px 10px; box-shadow: 4px 4px 0 var(--shadow); }
+.top b { font: bold 15px var(--mono); color: var(--mode); margin-right: auto; letter-spacing: .05em; white-space: nowrap; }
+.top a { font: 13px var(--mono); color: var(--ink); background: var(--c, var(--mode)); padding: 3px 8px; text-decoration: none;
+         box-shadow: 3px 3px 0 var(--shadow); white-space: nowrap; }
+.top a[href^="index"] { --c: var(--m-drive); } .top a[href^="patrol"] { --c: var(--m-patrol); }
+.top a[href^="quiz"] { --c: var(--m-review); } .top a[href^="arcade"] { --c: var(--m-dispatch); }
+
+/* layout: phone = game, then panel; wide screen = panel | game */
+#game { order: -1; position: relative; width: min(100%, 460px); }
+#panel { width: 100%; max-width: 520px; }
+#game canvas { display: block; margin: 0 auto; width: min(100%, calc((100svh - var(--chrome, 120px)) * .625)); height: auto;
+               border: 2px solid var(--border); box-shadow: 4px 4px 0 var(--shadow); touch-action: none; }
+@media (min-width: 900px) { body { padding: 16px; gap: 20px; } #game { order: 1; } }
+
+/* controls: bold outlines, offset elevation, mono labels */
+button, select, input { font: 15px var(--mono); color: var(--text); background: var(--card); border: 2px solid var(--border);
+                        border-radius: 0; padding: 8px 12px; box-shadow: 3px 3px 0 var(--shadow); cursor: pointer; }
+input { cursor: text; }
+button:not(:disabled):hover, select:hover { border-color: var(--mode); }
+button:not(:disabled):active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--shadow); }
+button:disabled { opacity: .45; }
+button.primary { background: var(--mode); color: var(--ink); border-color: var(--mode); font-weight: bold; }
+button.primary::before { content: '[ '; } button.primary::after { content: ' ]'; }
+.pads { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 10px; }
+.pads button { font-size: 26px; height: 64px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+/* retro window: coloured title bar, [×]-style heading */
+.win { background: var(--card); border: 2px solid var(--mode); box-shadow: 6px 6px 0 var(--shadow); padding: 10px 12px; margin: 10px 0; }
+.win > h2:first-child, .win > .bar { margin: -10px -12px 10px; padding: 6px 12px; background: var(--mode); color: var(--ink);
+                                      font: bold 14px var(--mono); text-transform: uppercase; }
+/* ticket card inside a window */
+:is(.tcard, #lesson .card, #ticket) { background: var(--panel); border: 2px solid var(--border); padding: 8px 10px; margin: 10px 0; }
+:is(.tcard, #lesson .card, #ticket) img, .photo { display: block; max-width: 100%; max-height: 240px; background: #fff; }
+:is(.tcard, #lesson .card, #ticket) li { margin: 4px 0; padding: 6px 8px; background: var(--surface); opacity: .5; list-style: none; }
+:is(.tcard, #lesson .card, #ticket) :is(ol, ul) { padding: 0; }
+:is(.tcard, #lesson .card, #ticket) li.correct { background: var(--good-bg); border-left: 4px solid var(--good); opacity: 1; font-weight: bold; }
+.pads .primary::before, .pads .primary::after { content: none; }
+@media (max-width: 480px) { /* phone: header on one line, chips keep their colour */
+  .top { padding: 5px 6px; gap: 6px; flex-wrap: nowrap; } .top b span { display: none; }
+  .top a { font: 600 12px Inter, system-ui, sans-serif; padding: 4px 6px; } /* Georgian in a mono fallback is too wide */
+}

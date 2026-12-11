@@ -2,6 +2,9 @@ import { setup } from './app.js';
 import { RULES, ROAD_L, ROAD_R, PX_PER_KMH, spawn, tick, pool, lesson } from './rules.js';
 import { drawRoad, drawEvent, drawCar, sign, signSpots } from './draw.js';
 import { esc, links, ticketView, card } from './ticket.js';
+import { SIGNS, FAMILIES, DIR, signRule, spawnSign, pass, isKnown } from './signs.js';
+import { signStats, recordSign } from './progress.js';
+import { newSetup, learn, read } from './wheel.js';
 
 const W = 400, H = 640, CAR_Y = 540, FRONT = CAR_Y - 25, MAX_V = 90;
 const TYPES = Object.keys(RULES).filter(t => !['park', 'lights', 'solid'].includes(t)); // these are patrol only
@@ -11,15 +14,52 @@ const boxes = JSON.parse(localStorage.getItem('td-boxes') || '{}'); // shared wi
 const seen = JSON.parse(localStorage.getItem('td-lessons') || '{}'); // ticket id → times shown after a mistake
 const tickets = await (await fetch('tickets.json')).json();
 let paused = false;
+const best = JSON.parse(localStorage.getItem('td-drive-best') || '{}'); // longest clean streak per road
+let run = 0;
+const ROAD = new URLSearchParams(location.search).get('road'); // sign road: a family from signs.js, or null for the normal road
+const MODE = ROAD ?? 'road';
 
 let v = 0, pos = 0, carX = 280, nextY = 900, events = [], score = 0, fines = 0, clean = 0, flash = 0, toast = 0, toastText = '', toastRGB = '';
 const keys = new Set();
+// steering wheel / gamepad: pedal axes learned once per device (wheel.js), then read every frame
+const maps = JSON.parse(localStorage.getItem('td-wheel') || '{}');
+let pad = null, calib = null, padBtn = false, braking = false;
+function wheel() {
+  const gp = [...(navigator.getGamepads?.() ?? [])].find(Boolean);
+  $('wheel').hidden = !gp;
+  if (!gp) return null;
+  const pressed = gp.buttons.some(b => b.pressed);
+  if (paused && pressed && !padBtn) resume(); // any wheel button continues after a lesson
+  padBtn = pressed;
+  if (calib || (!maps[gp.id] && gp.mapping !== 'standard')) {
+    calib ??= newSetup(gp.axes);
+    const m = learn(calib, [...gp.axes]);
+    if (!m) { $('wheel-msg').textContent = `🎮 საჭე ნაპოვნია. დააჭირეთ ${calib.want === 'gas' ? 'გაზის' : 'მუხრუჭის'} პედალს ბოლომდე, ${calib.phase === 'press' ? 'დაიჭირეთ' : 'ახლა გაუშვით'}.`; return null; }
+    maps[gp.id] = m; calib = null; localStorage.setItem('td-wheel', JSON.stringify(maps));
+  }
+  $('wheel-msg').textContent = '🎮 საჭე მზადაა';
+  return read(gp, maps[gp.id]);
+}
+$('wheel-reset').onclick = () => { calib = newSetup(navigator.getGamepads().find(Boolean).axes); };
 
-function stats() { $('score').textContent = `ქულა ${score} · ჯარიმა ${fines} · სუფთა გავლა ${clean}`; }
+function stats() {
+  $('score').textContent = `ქულა ${score} · ჯარიმა ${fines} · სუფთა გავლა ${clean} · სერია ${run} (რეკორდი ${best[MODE] ?? 0})`;
+  // sign stats: known = right MASTERED times in a row; ✓ right / answered, from sign-road junctions and ticket answers
+  const all = Object.keys(SIGNS), fams = Object.keys(FAMILIES).sort((a, b) => (b === ROAD) - (a === ROAD));
+  $('sign-sum').textContent = `📊 ნიშნები: ვიცი ${all.filter(c => isKnown(signStats, c)).length}/${all.length}`;
+  $('sign-table').innerHTML = fams.map(f => {
+    const cs = all.filter(c => SIGNS[c].fam === f);
+    return `<tr><th colspan="3">${FAMILIES[f]}: ${cs.filter(c => isKnown(signStats, c)).length}/${cs.length}</th></tr>` + cs.map(c => {
+      const s = signStats[c] ?? { ok: 0, n: 0, run: 0 };
+      return `<tr><td>${isKnown(signStats, c) ? '✅' : '●'.repeat(Math.min(s.run, 2)) + '○'.repeat(3 - Math.min(s.run, 2))}</td><td>${c} ${esc(SIGNS[c].name)}</td><td>✓ ${s.ok}/${s.n}</td></tr>`;
+    }).join('');
+  }).join('');
+}
 
 function fine(ev) {
-  const r = RULES[ev.type];
-  score -= r.fine; fines++; flash = 0.6;
+  const r = ev.type === 'junction' ? signRule(ev.sign) : RULES[ev.type];
+  score -= r.fine; fines++; flash = 0.6; run = 0;
+  if (ev.type === 'junction') recordSign(ev.sign, false);
   toast = 1.2; toastText = `−${r.fine}`; toastRGB = '255,90,80'; // on phones the fine cards are below the road
   const ts = lesson(r, tickets, seen);
   for (const t of ts) { seen[t.id] = (seen[t.id] ?? 0) + 1; boxes[t.id] = 0; } // quiz mode will show these first
@@ -48,10 +88,15 @@ const MEANING = {
   speedEnd: ev => [`„სიჩქარის შეზღუდვის ზონის დასასრული“ ${ev.limit}`, `აქ მთავრდება ${ev.limit} კმ/სთ შეზღუდვა.`],
 };
 function explain(kind, ev) {
-  const [name, text] = MEANING[kind](ev);
+  let html;
+  if (kind === 'sign') { // signs.js sign: its name, what it allows here, its tickets with the right answer
+    const s = SIGNS[ev.sign];
+    html = `<h2 class="sign">${esc(s.name)}</h2>` + (s.go ? `<p>აქ ნებადართულია: ${[...s.go].map(d => DIR[d]).join(', ')}</p>` : '') +
+      lesson(signRule(ev.sign), tickets, seen, 3).map(t => `<div class="card">${card(t)}</div>`).join('');
+  } else { const [name, text] = MEANING[kind](ev); html = `<h2 class="sign">${esc(name)}</h2><p>${esc(text)}</p>`; }
   paused = true; keys.clear();
-  $('lesson').innerHTML = `<h2 class="sign">${esc(name)}</h2><p>${esc(text)}</p><button id="go">▶ გაგრძელება <kbd>Enter</kbd></button>`;
-  $('lesson').hidden = false;
+  $('lesson').innerHTML = html + `<button id="go">▶ გაგრძელება <kbd>Enter</kbd></button>`;
+  $('lesson').hidden = false; $('lesson').scrollTop = 0;
   $('go').onclick = resume;
 }
 $('road').addEventListener('pointerdown', e => {
@@ -79,9 +124,11 @@ for (const b of document.querySelectorAll('#pads button')) {
 $('pads').oncontextmenu = e => e.preventDefault(); // long-press would open a menu instead of holding gas
 
 function update(dt) {
-  const brake = keys.has('ArrowDown') || keys.has(' ');
-  v = Math.max(0, Math.min(MAX_V, v + (brake ? -60 : keys.has('ArrowUp') ? 25 : -5) * dt));
-  carX = Math.max(ROAD_L + 20, Math.min(ROAD_R - 20, carX + ((keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0)) * 180 * dt));
+  const brake = Math.max(keys.has('ArrowDown') || keys.has(' ') ? 1 : 0, pad?.brake ?? 0), gas = Math.max(keys.has('ArrowUp') ? 1 : 0, pad?.gas ?? 0);
+  const steer = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0) || (pad?.steer ?? 0);
+  braking = brake > 0.05;
+  v = Math.max(0, Math.min(MAX_V, v + (braking ? -60 * brake : gas > 0.05 ? 25 * gas : -5) * dt));
+  carX = Math.max(ROAD_L + 20, Math.min(ROAD_R - 20, carX + steer * 180 * dt));
   const prev = pos;
   pos += v * PX_PER_KMH * dt;
   flash = Math.max(0, flash - dt); toast = Math.max(0, toast - dt);
@@ -89,14 +136,17 @@ function update(dt) {
   while (nextY - pos < 2000) { // one speed zone at a time; other events may sit inside it
     const zone = events.some(e => e.type === 'speed' && e.end > nextY);
     const type = TYPES.filter(t => !(zone && t === 'speed'))[Math.floor(Math.random() * (TYPES.length - zone))];
-    events.push(spawn(type, nextY));
-    nextY += type === 'speed' ? 600 : 900 + Math.random() * 600;
+    events.push(ROAD ? spawnSign(ROAD, nextY) : spawn(type, nextY));
+    nextY += type === 'speed' && !ROAD ? 600 : 900 + Math.random() * 600;
   }
   for (const ev of events) {
-    const r = tick(ev, prev, pos, v, dt);
+    const r = ev.type === 'junction' ? pass(ev, prev, pos, carX) : ev.type === 'plate' ? undefined : tick(ev, prev, pos, v, dt);
     if (r === 'fine') fine(ev);
     if (r === 'waste') { score -= 5; toast = 1.2; toastText = '−5 ზედმეტი გაჩერება'; toastRGB = '255,200,60'; stats(); }
-    if (r === 'ok') { score += 10; clean++; toast = 0.8; toastText = '✓ +10'; toastRGB = '48,209,88'; stats(); }
+    if (r === 'ok') {
+      if (ev.type === 'junction') recordSign(ev.sign, true);
+      if (++run > (best[MODE] ?? 0)) { best[MODE] = run; localStorage.setItem('td-drive-best', JSON.stringify(best)); }
+      score += 10; clean++; toast = 0.8; toastText = '✓ +10'; toastRGB = '48,209,88'; stats(); }
   }
   events = events.filter(e => (e.end ?? e.y) - pos > -800);
 }
@@ -106,19 +156,25 @@ const sy = y => FRONT - (y - pos); // world y → screen y
 function draw() {
   drawRoad(ctx, pos);
   for (const ev of events) drawEvent(ctx, ev, sy);
-  drawCar(ctx, carX, CAR_Y, '#1abc9c', keys.has('ArrowDown') || keys.has(' '));
+  drawCar(ctx, carX, CAR_Y, '#f5e65e', braking);
 
   const zone = events.find(e => e.type === 'speed' && pos >= e.y && pos < e.end);
   ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(8, 8, 120, 40);
   ctx.fillStyle = zone && v > zone.limit + 5 ? '#ff6b5b' : '#fff'; ctx.font = 'bold 22px system-ui'; ctx.textAlign = 'left';
   ctx.fillText(`${Math.round(v)} კმ/სთ`, 16, 36);
   if (zone) sign(ctx, 150, 28, '#fff', '#d0021b', zone.limit);
+  const j = events.find(e => e.type === 'junction' && e.y > pos && e.y - pos < 700);
+  if (j) { // navigator: where you'd like to go; the sign may forbid it
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(296, 8, 96, 40);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 22px system-ui'; ctx.textAlign = 'center'; ctx.fillText(`🧭 ${{ L: '←', S: '↑', R: '→' }[j.want]}`, 344, 36);
+  }
   if (toast) { ctx.fillStyle = `rgba(${toastRGB},${Math.min(1, toast)})`; ctx.font = `bold ${toastText.length > 8 ? 24 : 40}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(toastText, 200, 300); }
   if (flash) { ctx.fillStyle = `rgba(255,0,0,${flash * 0.5})`; ctx.fillRect(0, 0, W, H); }
 }
 
 let last = performance.now();
 function frame(now) {
+  pad = wheel();
   if (!paused) update(Math.min((now - last) / 1000, 0.05)); last = now;
   draw();
   requestAnimationFrame(frame);
@@ -126,3 +182,5 @@ function frame(now) {
 stats(); ticketView($('ticket'));
 requestAnimationFrame(frame);
 setup();
+$('road-mode').value = ROAD ?? '';
+$('road-mode').onchange = e => { location.search = e.target.value ? `?road=${e.target.value}` : ''; };

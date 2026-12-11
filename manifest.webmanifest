@@ -3,7 +3,7 @@
   "short_name": "Ticket Drive",
   "start_url": "index.html",
   "display": "standalone",
-  "background_color": "#1d2b1f",
-  "theme_color": "#1d2b1f",
+  "background_color": "#161715",
+  "theme_color": "#161715",
   "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }

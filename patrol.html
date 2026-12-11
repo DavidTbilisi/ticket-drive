@@ -4,41 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1d2b1f">
+<link rel="stylesheet" href="theme.css">
+<meta name="theme-color" content="#161715">
 <title>Ticket Drive — საპატრულო</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.4 system-ui, sans-serif; background: #1d2b1f; color: #eee;
-         display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; padding: 12px; }
-  #panel { width: min(520px, 100%); }
-  a { color: #9fd; }
-  #score { font-size: 18px; font-weight: bold; }
-  .card { border-radius: 6px; padding: 8px 10px; margin: 8px 0; background: #5a1f1f; border-left: 8px solid #e74c3c; }
-  .card.good { background: #1f4a2a; border-color: #30d158; }
-  #ticket { background: #2c3e2f; border-radius: 6px; padding: 10px; margin: 8px 0; }
-  #ticket img { max-width: 100%; max-height: 240px; display: block; background: #fff; border-radius: 6px; }
-  #ticket li { margin: 4px 0; padding: 6px 8px; border-radius: 6px; background: #3a4f3d; }
-  #ticket li.correct { background: #1e6b34; }
-  #game { position: relative; align-self: flex-start; }
-  canvas { display: block; background: #3a7d44; border-radius: 8px; touch-action: manipulation; cursor: crosshair;
-           width: min(400px, calc(100vw - 12px), calc((100svh - 24px) * 0.625)); height: auto; }
-  #ask { position: absolute; left: 8px; right: 8px; bottom: 8px; background: rgba(15,25,40,.95); border: 2px solid #3498db;
-         border-radius: 8px; padding: 10px; font-size: 15px; max-height: 90%; overflow: auto; }
+  body { --chrome: 130px; }
+  #score { font: bold 13px var(--mono); margin: 0 0 6px; text-align: center; }
+  .card { background: var(--card); border: 2px solid var(--danger); box-shadow: 4px 4px 0 var(--shadow); padding: 8px 10px; margin: 10px 0; }
+  .card.good { border-color: var(--m-patrol); }
+  #game canvas { touch-action: manipulation; cursor: crosshair; }
+  #ask { position: absolute; left: 8px; right: 8px; bottom: 8px; margin: 0; font-size: 15px; max-height: 90%; overflow: auto; }
   #ask ul { margin: 6px 0; padding-left: 20px; }
-  #ask .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6px; }
-  #ask .opts button { font-size: 14px; padding: 8px 4px; }
-  #ask img, .card img { display: block; width: 160px; border-radius: 6px; margin: 6px auto; }
+  #ask .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #ask .opts button { font-size: 13px; padding: 8px 4px; }
+  #ask img, .card img { display: block; width: 160px; margin: 6px auto; }
   .card img { width: 90px; float: right; margin: 0 0 4px 8px; }
   .card::after { content: ''; display: block; clear: both; }
-  #ask button { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 17px; padding: 10px; cursor: pointer; }
-  @media (max-width: 900px) { body { padding: 6px; gap: 8px; } #game { order: -1; } }
+  #ask button { display: block; width: 100%; margin-top: 6px; font-size: 15px; padding: 10px; }
 </style>
 </head>
-<body>
+<body class="m-patrol">
+<header class="top"><b>[ DL ]<span> საპატრულო</span></b><a href="index.html">🚗 სვლა</a><a href="quiz.html">📝 ბილეთები</a><a href="arcade.html">🎮 თამაშები</a></header>
 <div id="panel">
-  <a href="index.html">🚗 თავისუფალი სვლა</a> · <a href="quiz.html">📝 ბილეთები</a> · <a href="arcade.html">🎮 თამაშები</a>
-  <div id="score"></div>
-  <p style="font-size:13px;opacity:.7">
+  <p class="small">
     თქვენ პატრული ხართ. უყურეთ მანქანებს: შუქნიშანი, „STOP“, ქვეითები, მატარებელი, „გზა დაუთმეთ“, სიჩქარე (რადარი მანქანის გვერდით), გაჩერება აკრძალულ ზონაში (ყვითელი ხაზი), ზოლის შეცვლა უწყვეტ ხაზზე, ღამით ჩაურთავი ფარები.
     ცვლა 3 წუთია, ბოლოს ნახავთ თქვენს სუსტ წესს. რაც უკეთ იჭერთ, მით მეტი და შეუმჩნეველი დამრღვევია (⭐ დონე). 🎯 სუსტი წესი უფრო ხშირად შეგხვდებათ, სანამ არ ისწავლით. დამრღვევს შეეხეთ და აირჩიეთ დარღვევა. დაჭერა +50 · არასწორი დარღვევა −20 · უდანაშაულოს გაჩერება −30 · გაშვებული დამრღვევი −20.
   </p>
@@ -46,8 +34,9 @@
   <div id="log"></div>
 </div>
 <div id="game">
+  <div id="score"></div>
   <canvas id="road" width="400" height="640"></canvas>
-  <div id="ask" hidden></div>
+  <div id="ask" class="win" hidden></div>
 </div>
 <script type="module" src="patrol.js"></script>
 </body>

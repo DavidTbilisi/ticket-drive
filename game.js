@@ -90,13 +90,13 @@ function update(dt) {
 function draw() {
   ctx.save();
   if (shake) ctx.translate((Math.random() - 0.5) * 14 * shake, 0);
-  ctx.fillStyle = '#3a7d44'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#2e6236'; // roadside bushes for a sense of speed
+  ctx.fillStyle = '#76816c'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#6a745f'; // roadside bushes for a sense of speed
   for (let y = -80; y < H + 80; y += 80) {
     const yy = (y + scroll) % (H + 80);
     ctx.beginPath(); ctx.arc(18, yy, 12, 0, 7); ctx.arc(382, (yy + 40) % (H + 80), 12, 0, 7); ctx.fill();
   }
-  ctx.fillStyle = '#555'; ctx.fillRect(ROAD_L, 0, ROAD_R - ROAD_L, H);
+  ctx.fillStyle = '#454542'; ctx.fillRect(ROAD_L, 0, ROAD_R - ROAD_L, H);
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
   ctx.strokeRect(ROAD_L + 2, -5, ROAD_R - ROAD_L - 4, H + 10);
   ctx.setLineDash([24, 20]); ctx.lineDashOffset = -scroll;
@@ -120,9 +120,9 @@ function draw() {
   // car
   ctx.translate(carX, CAR_Y);
   if (state === 'crashed') ctx.rotate(0.35);
-  ctx.fillStyle = state === 'crashed' ? '#c0392b' : '#1abc9c';
+  ctx.fillStyle = state === 'crashed' ? '#c0392b' : '#f5e65e';
   ctx.fillRect(-16, -25, 32, 50);
-  ctx.fillStyle = '#cdeefa'; ctx.fillRect(-12, -18, 24, 10);
+  ctx.fillStyle = '#353832'; ctx.fillRect(-12, -18, 24, 10);
   ctx.fillStyle = '#111'; for (const [x, y] of [[-19, -18], [15, -18], [-19, 8], [15, 8]]) ctx.fillRect(x, y, 4, 12);
   ctx.restore();
 }

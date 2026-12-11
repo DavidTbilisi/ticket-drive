@@ -4,64 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1d2b1f">
+<link rel="stylesheet" href="theme.css">
+<meta name="theme-color" content="#161715">
 <title>Ticket Drive — თავისუფალი სვლა</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.4 system-ui, sans-serif; background: #1d2b1f; color: #eee;
-         display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; padding: 12px; }
-  #panel { width: min(520px, 100%); }
-  a { color: #9fd; }
-  #score { font-size: 18px; font-weight: bold; }
-  .fine { background: #5a1f1f; border-left: 8px solid #e74c3c; border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
-  .fine b { color: #ff8b7b; }
-  #ticket { background: #2c3e2f; border-radius: 6px; padding: 10px; margin: 8px 0; }
-  #game { position: relative; }
-  #lesson { position: absolute; inset: 0; overflow: auto; background: rgba(15,22,16,.96); border-radius: 8px; padding: 12px; text-align: left; }
-  #lesson h2 { margin: 0 0 6px; color: #ff8b7b; }
-  #lesson h2.sign { color: #9fd; }
+  body { --chrome: 215px; } /* header + score + pads, so road and buttons fit one phone screen */
+  #score { font: bold 13px var(--mono); margin: 0 0 6px; text-align: center; }
+  .fine { background: var(--card); border: 2px solid var(--m-signs); box-shadow: 4px 4px 0 var(--shadow); padding: 8px 10px; margin: 10px 0; }
+  .fine b { color: var(--m-signs); font-family: var(--mono); }
+  #lesson { position: absolute; inset: 0; margin: 0; overflow: auto; z-index: 2; border-color: var(--m-signs); }
+  #lesson > h2:first-child { background: var(--m-signs); }
+  #lesson:has(> h2.sign) { border-color: var(--m-dispatch); } #lesson > h2.sign { background: var(--m-dispatch); }
+  #lesson h2::after { content: ' [×]'; float: right; }
+  #go { width: 100%; font-size: 18px; padding: 12px; }
+  .learnt { font-size: 13px; color: var(--muted); text-align: center; }
   #road { cursor: pointer; }
-  #lesson .card { background: #2c3e2f; border-radius: 6px; padding: 8px 10px; margin: 10px 0; }
-  #lesson img, #ticket img { max-width: 100%; max-height: 240px; display: block; background: #fff; border-radius: 6px; }
-  #lesson li, #ticket li { margin: 4px 0; padding: 6px 8px; border-radius: 6px; background: #3a4f3d; }
-  #lesson li, #ticket li { opacity: .5; }
-  #lesson li.correct, #ticket li.correct { background: #1e6b34; opacity: 1; font-weight: bold; }
-  #go { font-size: 20px; padding: 12px 20px; width: 100%; }
-  .learnt { font-size: 13px; opacity: .7; text-align: center; }
-  canvas { background: #3a7d44; border-radius: 8px; height: min(640px, 90vh); max-width: 100%; touch-action: none; object-fit: contain; }
-  #pads { display: flex; justify-content: space-between; margin-top: 8px; }
-  #pads span { display: flex; gap: 8px; }
-  #pads button { font-size: 28px; width: 72px; height: 64px; touch-action: none; user-select: none;
-                 -webkit-user-select: none; -webkit-touch-callout: none; }
-  @media (max-width: 900px) { /* phone: road + buttons fill the screen, panel below */
-    body { padding: 6px; gap: 8px; }
-    #game { order: -1; width: 100%; text-align: center; }
-    canvas { height: min(calc(100svh - 92px), calc((100vw - 12px) * 1.6)); } /* keep 400:640 */
-    #pads button { width: 22vw; max-width: 96px; height: 72px; }
-  }
-  kbd { background: #444; padding: 0 4px; border-radius: 3px; }
+  #road-mode { width: 100%; }
+  #sign-stats summary { cursor: pointer; margin: 10px 0; font: bold 15px var(--mono); }
+  #sign-table { border-collapse: collapse; font-size: 14px; width: 100%; }
+  #sign-table td, #sign-table th { padding: 4px 6px; border-bottom: 1px solid var(--surface); text-align: left; }
+  #sign-table th { font: bold 13px var(--mono); color: var(--mode); padding-top: 12px; }
+  #sign-table td:first-child, #sign-table td:last-child { white-space: nowrap; font-family: var(--mono); }
 </style>
 </head>
-<body>
+<body class="m-drive">
+<header class="top"><b>[ DL ]<span> DRIVELAB</span></b><a href="patrol.html">🚓 საპატრულო</a><a href="quiz.html">📝 ბილეთები</a><a href="arcade.html">🎮 თამაშები</a></header>
 <div id="panel">
-  <a href="patrol.html">🚓 საპატრულო</a> · <a href="quiz.html">📝 ბილეთების რეჟიმი</a> · <a href="arcade.html">🎮 ყველა ბილეთი თამაშებით</a>
-  <div id="score"></div>
-  <p style="font-size:13px;opacity:.7">
-    <kbd>↑</kbd> გაზი · <kbd>↓</kbd>/<kbd>Space</kbd> მუხრუჭი · <kbd>←</kbd><kbd>→</kbd> საჭე.
+  <p><select id="road-mode"><option value="">🛣 ჩვეულებრივი გზა</option><option value="prohib">⛔ ნიშნების გზა: ამკრძალავი</option><option value="mandatory">🔵 ნიშნების გზა: მიმთითებელი</option></select></p>
+  <p id="wheel" hidden><span id="wheel-msg"></span> <button id="wheel-reset">🔁 პედლების მორგება</button></p>
+  <details id="sign-stats"><summary id="sign-sum"></summary>
+    <p class="small">●●○ = სწორი პასუხები ზედიზედ; 3 ზედიზედ = ✅ ვიცი. ითვლება ნიშნების გზის გზაჯვარედინები და ყველა ბილეთი, რომლის სურათზეც ეს ნიშანია.</p>
+    <table id="sign-table"></table></details>
+  <p class="small">
+    <kbd>↑</kbd> გაზი · <kbd>↓</kbd>/<kbd>Space</kbd> მუხრუჭი · <kbd>←</kbd><kbd>→</kbd> საჭე. სათამაშო საჭე ან ჯოისტიკიც მუშაობს.
     დაიცავით წესები: შუქნიშანი, „STOP“, ქვეითთა გადასასვლელი, სიჩქარე, რკინიგზა.
     დააჭირეთ ნიშანს, რომ გაიგოთ მისი მნიშვნელობა.
     შეცდომისას თამაში ჩერდება და გაჩვენებთ ამ წესის ბილეთებს სწორი პასუხით.
     ცარიელ გადასასვლელზე ნუ გაჩერდებით: ზედმეტი გაჩერება −5.
+    ნიშნების გზაზე: გზაჯვარედინამდე დადექით იმ ზოლში, სადაც ნიშანი გიშვებთ. 🧭 გიჩვენებთ, სად გინდათ წასვლა, მაგრამ ნიშანი მასზე მთავარია.
   </p>
   <div id="ticket" hidden></div>
   <div id="fines"></div>
 </div>
 <div id="game">
-  <div id="lesson" hidden></div>
+  <div id="score"></div>
+  <div id="lesson" class="win" hidden></div>
   <canvas id="road" width="400" height="640"></canvas>
-  <div id="pads">
-    <span><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button></span>
-    <span><button data-k="ArrowDown">■</button><button data-k="ArrowUp">▲</button></span>
+  <div id="pads" class="pads"><!-- steering under the left thumb, pedals under the right -->
+    <button data-k="ArrowLeft">←</button><button data-k="ArrowRight">→</button><button data-k="ArrowDown">↓</button><button data-k="ArrowUp" class="primary">↑</button>
   </div>
 </div>
 <script type="module" src="drive.js"></script>

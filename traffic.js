@@ -3,7 +3,7 @@ import { ROAD_L, ROAD_R, RAIL_FLASH, spawn, advance, judge, lightColor } from '.
 
 export const LANES = [120, 280], PX_PER_KMH = 2.5, EXIT = 760; // slower than free drive so you can watch
 const STOP_TYPES = ['light', 'stop', 'zebra', 'rail', 'yield'];
-const COLORS = ['#e67e22', '#3498db', '#ecf0f1', '#9b59b6', '#f1c40f', '#e84393'];
+const COLORS = ['#b4c8d0', '#dba536', '#ece9dd', '#e27d72', '#8fa3b8', '#a89bc4']; // DriveLab vehicle kit: civilian, taxi, van + muted extras
 const pick = (arr, rnd) => arr[Math.floor(rnd() * arr.length)];
 
 // Two stop events on screen, sometimes inside a speed zone, a solid-line zone or at night. badRate = share of cars that break one rule.
