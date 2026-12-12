@@ -4,7 +4,7 @@
 import { MASTERED } from './srs.js';
 // All 289 signs of the Figma file "DriveLab — 2D Driving Academy" (page 04 · Traffic signs); artwork in img/signs/<code>.png.
 // shortcut: Georgian names written from memory or translated from Figma's English names, check against the official sign catalogue.
-// shortcut: links come from the 192 pictures of the sign-category tickets; the 91 signs still at tickets: [] appear in none of them. Survey the other categories' pictures to link more.
+// shortcut: links come from all 532 ticket pictures; the 83 signs still at tickets: [] appear in none of them (a few may hide as tiny or blurry signs in road scenes).
 const P = { shape: 'circle', fill: '#fff', ring: '#d0021b' }; // prohibitory: white disc, red ring
 const M = { shape: 'circle', fill: '#1e5bd8', ring: '#fff', ink: '#fff' }; // mandatory: blue disc, white arrows
 
@@ -67,7 +67,7 @@ export const SIGNS = {
   '1.3.2': { fam: 'warn', name: '„მრავალლიანდაგიანი რკინიგზა“', tickets: [99] },
   '1.4.1': { fam: 'warn', name: '„რკინიგზის გადასასვლელთან მიახლოება“', tickets: [93, 103, 122] },
   '1.4.2': { fam: 'warn', name: '„რკინიგზის გადასასვლელთან მიახლოება“', tickets: [93, 95, 175] },
-  '1.4.3': { fam: 'warn', name: '„რკინიგზის გადასასვლელთან მიახლოება“', tickets: [] },
+  '1.4.3': { fam: 'warn', name: '„რკინიგზის გადასასვლელთან მიახლოება“', tickets: [369, 370, 371, 521, 528, 710, 715, 716, 717, 718] },
   '1.4.4': { fam: 'warn', name: '„რკინიგზის გადასასვლელთან მიახლოება“', tickets: [93, 103] },
   '1.4.5': { fam: 'warn', name: '„რკინიგზის გადასასვლელთან მიახლოება“', tickets: [103] },
   '1.4.6': { fam: 'warn', name: '„რკინიგზის გადასასვლელთან მიახლოება“', tickets: [93] },
@@ -108,7 +108,7 @@ export const SIGNS = {
   '1.29': { fam: 'warn', name: '„ქვების ჩამოცვენა“', tickets: [97, 107, 110, 117] },
   '1.30': { fam: 'warn', name: '„გვერდითი ქარი“', tickets: [118, 119, 263] },
   '1.31': { fam: 'warn', name: '„დაბლა მფრინავი თვითმფრინავები“', tickets: [118, 119] },
-  '1.32': { fam: 'warn', name: '„გვირაბი“', tickets: [] },
+  '1.32': { fam: 'warn', name: '„გვირაბი“', tickets: [506] },
   '1.33': { fam: 'warn', name: '„საცობი“', tickets: [120, 224] },
   '1.34': { fam: 'warn', name: '„სხვა საფრთხე“', tickets: [96, 118, 119, 121, 133, 169] },
   '1.35.1': { fam: 'warn', name: '„მოსახვევის მიმართულება“', tickets: [] },
@@ -154,7 +154,7 @@ export const SIGNS = {
   '5.13.4': { fam: 'special', name: '„გასვლა ტაქსის (M1 კატეგორია) ზოლის მქონე გზაზე“', tickets: [] },
   '5.14': { fam: 'special', name: '„სამარშრუტო სატრანსპორტო საშუალებების ზოლი“', tickets: [219, 234] },
   '5.14.1': { fam: 'special', name: '„ტაქსის (M1 კატეგორია) ზოლი“', tickets: [] },
-  '5.15.1': { fam: 'special', name: '„მოძრაობის მიმართულებები ზოლების მიხედვით“', tickets: [] },
+  '5.15.1': { fam: 'special', name: '„მოძრაობის მიმართულებები ზოლების მიხედვით“', tickets: [345] },
   '5.15.2': { fam: 'special', name: '„მოძრაობის მიმართულება ზოლზე“', tickets: [215, 240, 241, 242] },
   '5.15.3': { fam: 'special', name: '„ზოლის დასაწყისი“', tickets: [244] },
   '5.15.4': { fam: 'special', name: '„ზოლის დასაწყისი“', tickets: [128] },
@@ -163,18 +163,18 @@ export const SIGNS = {
   '5.15.7': { fam: 'special', name: '„მოძრაობის მიმართულებები ზოლებზე“', tickets: [229] },
   '5.15.8': { fam: 'special', name: '„ზოლების რაოდენობა“', tickets: [235] },
   '5.16': { fam: 'special', name: '„ავტობუსის ან ტროლეიბუსის გაჩერება“', tickets: [222] },
-  '5.17': { fam: 'special', name: '„ტრამვაის გაჩერება“', tickets: [] },
+  '5.17': { fam: 'special', name: '„ტრამვაის გაჩერება“', tickets: [508, 638] },
   '5.18': { fam: 'special', name: '„ტაქსის სადგომი“', tickets: [] },
   '5.19.1': { fam: 'special', name: '„ქვეითთა გადასასვლელი“', tickets: [205, 206, 282, 283] },
   '5.19.2': { fam: 'special', name: '„ქვეითთა გადასასვლელი“', tickets: [220] },
   '5.20': { fam: 'special', name: '„ხელოვნური უსწორმასწორობა“', tickets: [236, 266] },
   '5.21': { fam: 'special', name: '„საცხოვრებელი ზონა“', tickets: [114, 115, 116] },
   '5.22': { fam: 'special', name: '„საცხოვრებელი ზონის დასასრული“', tickets: [237] },
-  '5.23.1': { fam: 'special', name: '„დასახლებული პუნქტის დასაწყისი“', tickets: [] },
+  '5.23.1': { fam: 'special', name: '„დასახლებული პუნქტის დასაწყისი“', tickets: [582, 636] },
   '5.23.2': { fam: 'special', name: '„დასახლებული პუნქტის დასაწყისი“', tickets: [] },
   '5.24.1': { fam: 'special', name: '„დასახლებული პუნქტის დასასრული“', tickets: [191, 238, 265] },
   '5.24.2': { fam: 'special', name: '„დასახლებული პუნქტის დასასრული“', tickets: [238] },
-  '5.25': { fam: 'special', name: '„დასახლებული პუნქტის დასაწყისი (დასახლებული პუნქტის წესები არ მოქმედებს)“', tickets: [] },
+  '5.25': { fam: 'special', name: '„დასახლებული პუნქტის დასაწყისი (დასახლებული პუნქტის წესები არ მოქმედებს)“', tickets: [530] },
   '5.26': { fam: 'special', name: '„დასახლებული პუნქტის დასასრული (დასახლებული პუნქტის წესები არ მოქმედებს)“', tickets: [238] },
   '5.27': { fam: 'special', name: '„შეზღუდული დგომის ზონა“', tickets: [239] },
   '5.28': { fam: 'special', name: '„შეზღუდული დგომის ზონის დასასრული“', tickets: [] },
@@ -209,7 +209,7 @@ export const SIGNS = {
   '6.15': { fam: 'service', name: '„საავარიო რადიოკავშირის ზონა“', tickets: [258, 261, 262, 263] },
   '6.16': { fam: 'service', name: '„აუზი ან პლაჟი“', tickets: [258, 261, 263, 266] },
   '6.17': { fam: 'service', name: '„ტუალეტი“', tickets: [251, 255] },
-  '7.1': { fam: 'info', name: '„სიჩქარის ზოგადი შეზღუდვები“', tickets: [] },
+  '7.1': { fam: 'info', name: '„სიჩქარის ზოგადი შეზღუდვები“', tickets: [64] },
   '7.2': { fam: 'info', name: '„რეკომენდებული სიჩქარე“', tickets: [168, 201, 214, 281] },
   '7.3.1': { fam: 'info', name: '„მობრუნების ადგილი“', tickets: [166, 212, 245, 246] },
   '7.4': { fam: 'info', name: '„ავტოსადგომი“', tickets: [277] },
@@ -288,7 +288,7 @@ export const SIGNS = {
   '8.10': { fam: 'extra', name: '„სატრანსპორტო საშუალების დათვალიერების ადგილი“', tickets: [] },
   '8.11': { fam: 'extra', name: '„ნებადართული მაქსიმალური მასის შეზღუდვა“', tickets: [] },
   '8.12': { fam: 'extra', name: '„სახიფათო გვერდულა“', tickets: [] },
-  '8.13': { fam: 'extra', name: '„მთავარი გზის მიმართულება“', tickets: [] },
+  '8.13': { fam: 'extra', name: '„მთავარი გზის მიმართულება“', tickets: [286, 301, 302, 303, 336, 340, 354, 491, 531, 656, 658, 660, 668, 674, 678, 679, 684, 685, 687, 688, 690, 691, 695, 698] },
   '8.14': { fam: 'extra', name: '„მოძრაობის ზოლი“', tickets: [270] },
   '8.15': { fam: 'extra', name: '„უსინათლო ქვეითები“', tickets: [] },
   '8.16': { fam: 'extra', name: '„სველი საფარი“', tickets: [278] },

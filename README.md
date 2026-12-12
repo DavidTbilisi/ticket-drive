@@ -13,8 +13,8 @@ Some zebra, railway and give-way crossings are empty: drive on, a needless full 
 so ticket mode shows them first.
 
 **Sign road** (`index.html?road=warn`, `prohib`, … one of 8 families, picked in the menu above the score): the road shows the signs of one family
-(all 289 signs of Annex 1 from the Figma file, `SIGNS` in `signs.js`, artwork in `img/signs/<code>.png`; 198 signs
-are linked to the tickets whose picture shows them, the other 91 appear in no sign-category ticket). Only prohibitory and mandatory signs make junctions. At a junction, be in the lane the sign allows
+(all 289 signs of Annex 1 from the Figma file, `SIGNS` in `signs.js`, artwork in `img/signs/<code>.png`; 206 signs
+are linked to the tickets whose picture shows them, the other 83 appear in no ticket picture). Only prohibitory and mandatory signs make junctions. At a junction, be in the lane the sign allows
 (a 🧭 navigator suggests a direction the sign may forbid); a wrong lane pauses and shows that sign's tickets. Other signs stand by the road: tap them to learn.
 
 **Sign stats** (📊 under the score): each sign's right answers out of all answers, from sign-road junctions and from every ticket whose picture shows it.
