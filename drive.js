@@ -171,7 +171,7 @@ function update(dt) {
   while (nextY - pos < 2000) { // one speed zone at a time; other events may sit inside it
     const zone = events.some(e => e.type === 'speed' && e.end > nextY);
     const type = TYPES.filter(t => !(zone && t === 'speed'))[Math.floor(Math.random() * (TYPES.length - zone))];
-    events.push(++spawned % 5 === 0 ? { type: 'ticket', y: nextY } : ROAD ? spawnSign(ROAD, nextY) : spawn(type, nextY)); // every 5th: a 🎫 checkpoint
+    events.push(ROAD ? spawnSign(ROAD, nextY) : ++spawned % 5 === 0 ? { type: 'ticket', y: nextY } : spawn(type, nextY)); // free drive: every 5th is a 🎫 checkpoint
     nextY += type === 'speed' && !ROAD ? 600 : 900 + Math.random() * 600;
   }
   for (const ev of events) {
