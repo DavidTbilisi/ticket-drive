@@ -1,10 +1,16 @@
 // node rules.test.mjs — self-check of the free-drive rules
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { RULES, spawn, tick, pool, lesson } from './rules.js';
+import { RULES, spawn, tick, pool, lesson, checkpointPool } from './rules.js';
+import { SIGNS } from './signs.js';
 
 const all = JSON.parse(readFileSync(new URL('tickets.json', import.meta.url))), ids = new Set(all.map(t => t.id));
 for (const [k, r] of Object.entries(RULES)) for (const id of r.tickets) assert(ids.has(id), `${k}: ticket ${id} missing`);
+// free drive reaches every ticket: its road rules, its signs, or a 🎫 checkpoint
+const DRIVE = ['light', 'stop', 'zebra', 'speed', 'rail', 'yield'], cp = checkpointPool(all, DRIVE, SIGNS);
+const reached = new Set([...DRIVE.flatMap(k => pool(RULES[k], all).map(t => t.id)), ...Object.values(SIGNS).flatMap(s => s.tickets), ...cp.map(t => t.id)]);
+assert.equal(reached.size, all.length, `free drive misses ${all.length - reached.size} tickets`);
+assert(cp.length > 0 && cp.length < all.length && !cp.some(t => RULES.light.tickets.includes(t.id)));
 
 // drive at constant speed from pos 0 past the event; return all results
 function run(ev, v, stopAt) {

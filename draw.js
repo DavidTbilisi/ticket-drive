@@ -113,6 +113,9 @@ export function drawEvent(ctx, ev, sy) {
     if (ev.cx != null) { ctx.save(); ctx.translate(ev.cx, y - 45); ctx.rotate(Math.PI / 2); drawCar(ctx, 0, 0, '#c0392b'); ctx.restore(); }
   } else if (ev.type === 'solid') {
     ctx.fillStyle = '#fff'; ctx.fillRect(198, sy(ev.end), 4, ev.end - ev.y); // solid centre line: no lane change
+  } else if (ev.type === 'ticket') { // 🎫 checkpoint gate across the road
+    ctx.fillStyle = ev.done ? '#555' : '#f5e65e'; ctx.fillRect(ROAD_L, y - 34, ROAD_R - ROAD_L, 30);
+    ctx.fillStyle = '#111'; ctx.font = 'bold 18px system-ui'; ctx.textAlign = 'center'; ctx.fillText('🎫 ბილეთი', 200, y - 12);
   } else if (ev.type === 'plate') {
     roadSign(ctx, 380, y, ev.sign);
   } else if (ev.type === 'junction') {

@@ -27,6 +27,11 @@ export const RULES = {
 };
 
 export const pool = (r, tickets) => tickets.filter(t => r.tickets.includes(t.id) || r.about?.(t));
+// free drive's 🎫 checkpoints ask every ticket that its road rules (types) and signs never teach, so free drive reaches all tickets
+export function checkpointPool(tickets, types, signs) {
+  const taught = new Set([...types.flatMap(k => pool(RULES[k], tickets).map(t => t.id)), ...Object.values(signs).flatMap(s => s.tickets)]);
+  return tickets.filter(t => !taught.has(t.id));
+}
 // after a mistake: the rule's n least-shown tickets (seen = {id: times shown}), its linked tickets first on a tie
 export const lesson = (r, tickets, seen, n = 2) => pool(r, tickets)
   .sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0) || r.tickets.includes(b.id) - r.tickets.includes(a.id)).slice(0, n);
