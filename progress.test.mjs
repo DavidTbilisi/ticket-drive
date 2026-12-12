@@ -7,11 +7,12 @@ globalThis.localStorage = {
 };
 // Object.keys(localStorage) in a browser lists the stored keys; mimic that
 globalThis.localStorage = new Proxy(globalThis.localStorage, { ownKeys: () => [...store.keys()], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) });
-const { answer, exportAll, importAll, mistakes } = await import('./progress.js');
+const { answer, exportAll, importAll, mistakes, misses } = await import('./progress.js');
 
 const T = [{ id: 1 }, { id: 2 }, { id: 3 }];
 answer([T[0]], false); answer([T[1]], true);
 assert.deepEqual(mistakes(T).map(t => t.id), [1]);           // 1 wrong, 2 right, 3 unseen
+answer([T[0]], false); assert.deepEqual(misses, { 1: 2 });    // wrong answers are counted per ticket
 
 const backup = exportAll();
 store.clear(); store.set('other-app', 'x');

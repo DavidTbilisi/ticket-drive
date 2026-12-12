@@ -5,11 +5,13 @@ import { record, signsOf } from './signs.js';
 const load = (k, empty) => JSON.parse(localStorage.getItem(k) || 'null') ?? empty;
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 export const boxes = load('td-boxes', {}), due = load('td-due', {}), daily = load('td-daily', {}), exams = load('td-exams', []), signStats = load('td-signs', {});
+export const misses = load('td-misses', {}); // ticket id → wrong answers ever, so tickets missed more come back more
 
 // grades the head of the queue, counts it toward today's goal and saves everything
 export function answer(queue, ok) {
   for (const c of signsOf(queue[0].id)) record(signStats, c, ok); // a ticket answer also counts for the signs in its picture
   save('td-signs', signStats);
+  if (!ok) { misses[queue[0].id] = (misses[queue[0].id] ?? 0) + 1; save('td-misses', misses); }
   grade(queue, boxes, ok, due); tally(daily);
   save('td-boxes', boxes); save('td-due', due); save('td-daily', daily);
 }

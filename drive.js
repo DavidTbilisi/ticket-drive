@@ -1,10 +1,9 @@
 import { setup } from './app.js';
-import { RULES, ROAD_L, ROAD_R, PX_PER_KMH, spawn, tick, pool, lesson, checkpointPool } from './rules.js';
+import { RULES, ROAD_L, ROAD_R, PX_PER_KMH, spawn, tick, pool, lesson, checkpointPool, checkpointQueue } from './rules.js';
 import { drawRoad, drawEvent, drawCar, sign, signSpots } from './draw.js';
 import { esc, links, ticketView, card, why } from './ticket.js';
 import { SIGNS, FAMILIES, DIR, signRule, spawnSign, pass, isKnown } from './signs.js';
-import { signStats, recordSign, boxes, due, answer } from './progress.js';
-import { buildQueue } from './srs.js';
+import { signStats, recordSign, boxes, due, misses, answer } from './progress.js';
 import { newSetup, learn, read } from './wheel.js';
 
 const W = 400, H = 640, CAR_Y = 540, FRONT = CAR_Y - 25, MAX_V = 90;
@@ -14,8 +13,9 @@ const ctx = $('road').getContext('2d');
 const seen = JSON.parse(localStorage.getItem('td-lessons') || '{}'); // ticket id → times shown after a mistake
 const tickets = await (await fetch('tickets.json')).json();
 let paused = false, asking = false; // asking = a 🎫 checkpoint ticket waits for an answer
-const cpPool = checkpointPool(tickets, TYPES, SIGNS);
-let spawned = 0;
+// one queue per drive: a wrong ticket goes back after 3 others (srs.js grade) and the next checkpoints come every 3rd event, not 5th
+const cpQueue = checkpointQueue(checkpointPool(tickets, TYPES, SIGNS), boxes, due, misses);
+let gap = 5, untilTicket = 5;
 const best = JSON.parse(localStorage.getItem('td-drive-best') || '{}'); // longest clean streak per road
 let run = 0;
 const ROAD = new URLSearchParams(location.search).get('road'); // sign road: a family from signs.js, or null for the normal road
@@ -116,7 +116,7 @@ function resume() { paused = false; $('lesson').hidden = true; }
 // 🎫 checkpoint: the road stops and asks the next due ticket that no road rule or sign teaches
 function checkpoint(ev) {
   ev.done = true;
-  const queue = buildQueue(cpPool, boxes, Math.random, due), t = queue[0];
+  const t = cpQueue[0];
   paused = asking = true; keys.clear(); cruise = 0;
   $('lesson').innerHTML = `<h2 class="sign">🎫 ბილეთი #${t.id}</h2><p>${esc(t.q)}</p>` + (t.img ? `<img class="photo" src="img/${t.img}" alt="">` : '') +
     `<div class="opts">${t.a.map((a, i) => `<button data-i="${i}"><kbd>${i + 1}</kbd> ${esc(a)}</button>`).join('')}</div>`;
@@ -125,7 +125,7 @@ function checkpoint(ev) {
     if (!asking) return;
     asking = false;
     const ok = i === t.c;
-    answer(queue, ok);
+    answer(cpQueue, ok); gap = ok ? 5 : 3; untilTicket = Math.min(untilTicket, gap);
     if (ok) {
       score += 10; clean++; toast = 0.8; toastText = '✓ +10'; toastRGB = '48,209,88';
       if (++run > (best[MODE] ?? 0)) { best[MODE] = run; localStorage.setItem('td-drive-best', JSON.stringify(best)); }
@@ -171,7 +171,7 @@ function update(dt) {
   while (nextY - pos < 2000) { // one speed zone at a time; other events may sit inside it
     const zone = events.some(e => e.type === 'speed' && e.end > nextY);
     const type = TYPES.filter(t => !(zone && t === 'speed'))[Math.floor(Math.random() * (TYPES.length - zone))];
-    events.push(ROAD ? spawnSign(ROAD, nextY) : ++spawned % 5 === 0 ? { type: 'ticket', y: nextY } : spawn(type, nextY)); // free drive: every 5th is a 🎫 checkpoint
+    events.push(ROAD ? spawnSign(ROAD, nextY) : --untilTicket === 0 ? (untilTicket = gap, { type: 'ticket', y: nextY }) : spawn(type, nextY)); // free drive: every 5th (3rd after a wrong ticket) is a 🎫 checkpoint
     nextY += type === 'speed' && !ROAD ? 600 : 900 + Math.random() * 600;
   }
   for (const ev of events) {

@@ -1,7 +1,7 @@
 // node rules.test.mjs — self-check of the free-drive rules
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { RULES, spawn, tick, pool, lesson, checkpointPool } from './rules.js';
+import { RULES, spawn, tick, pool, lesson, checkpointPool, checkpointQueue } from './rules.js';
 import { SIGNS } from './signs.js';
 
 const all = JSON.parse(readFileSync(new URL('tickets.json', import.meta.url))), ids = new Set(all.map(t => t.id));
@@ -11,6 +11,9 @@ const DRIVE = ['light', 'stop', 'zebra', 'speed', 'rail', 'yield'], cp = checkpo
 const reached = new Set([...DRIVE.flatMap(k => pool(RULES[k], all).map(t => t.id)), ...Object.values(SIGNS).flatMap(s => s.tickets), ...cp.map(t => t.id)]);
 assert.equal(reached.size, all.length, `free drive misses ${all.length - reached.size} tickets`);
 assert(cp.length > 0 && cp.length < all.length && !cp.some(t => RULES.light.tickets.includes(t.id)));
+// mistakes first, the most-missed first; then due reviews, then new (1 = missed 3×, 2 = missed once, 3 = due review, 4 = new)
+const Q = [4, 3, 2, 1].map(id => ({ id }));
+assert.deepEqual(checkpointQueue(Q, { 3: 2 }, { 1: 10, 2: 10, 3: 10 }, { 1: 3, 2: 1, 3: 5 }, () => 0.5, 10).map(t => t.id), [1, 2, 3, 4]);
 
 // drive at constant speed from pos 0 past the event; return all results
 function run(ev, v, stopAt) {

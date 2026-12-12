@@ -10,7 +10,9 @@ what you did wrong, then 2 tickets about that rule with the right answer marked.
 then its topic (traffic lights, priority signs, intersections, speed, railway) or every ticket that mentions pedestrians.
 Tap a sign (or the speed sign in the corner) to pause and read what it means (`MEANING` in `drive.js`, tap spots in `signSpots` in `draw.js`).
 In free drive every 5th road event is a 🎫 ticket checkpoint: the road stops and asks the next due ticket that no road rule or sign teaches
-(`checkpointPool` in `rules.js`, about 700 tickets, shared Leitner boxes; right +10), so free drive reaches all 1083 tickets (checked by `rules.test.mjs`).
+(`checkpointPool` in `rules.js`, about 700 tickets, shared Leitner boxes; right +10).
+Mistakes come first: tickets last answered wrong, the most-missed first (`checkpointQueue`, counts in localStorage `td-misses`);
+a wrong one comes back after 3 other tickets, and checkpoints come every 3rd event until you answer one right, so free drive reaches all 1083 tickets (checked by `rules.test.mjs`).
 Some zebra, railway and give-way crossings are empty: drive on, a needless full stop costs 15 points. Those tickets are reset to box 0,
 so ticket mode shows them first.
 
