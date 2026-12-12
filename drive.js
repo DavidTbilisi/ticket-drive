@@ -1,19 +1,21 @@
 import { setup } from './app.js';
-import { RULES, ROAD_L, ROAD_R, PX_PER_KMH, spawn, tick, pool, lesson } from './rules.js';
+import { RULES, ROAD_L, ROAD_R, PX_PER_KMH, spawn, tick, pool, lesson, checkpointPool, checkpointQueue } from './rules.js';
 import { drawRoad, drawEvent, drawCar, sign, signSpots } from './draw.js';
-import { esc, links, ticketView, card } from './ticket.js';
+import { esc, links, ticketView, card, why } from './ticket.js';
 import { SIGNS, FAMILIES, DIR, signRule, spawnSign, pass, isKnown } from './signs.js';
-import { signStats, recordSign } from './progress.js';
+import { signStats, recordSign, boxes, due, misses, answer } from './progress.js';
 import { newSetup, learn, read } from './wheel.js';
 
 const W = 400, H = 640, CAR_Y = 540, FRONT = CAR_Y - 25, MAX_V = 90;
 const TYPES = Object.keys(RULES).filter(t => !['park', 'lights', 'solid'].includes(t)); // these are patrol only
 const $ = id => document.getElementById(id);
 const ctx = $('road').getContext('2d');
-const boxes = JSON.parse(localStorage.getItem('td-boxes') || '{}'); // shared with quiz mode
 const seen = JSON.parse(localStorage.getItem('td-lessons') || '{}'); // ticket id → times shown after a mistake
 const tickets = await (await fetch('tickets.json')).json();
-let paused = false;
+let paused = false, asking = false; // asking = a 🎫 checkpoint ticket waits for an answer
+// one queue per drive: a wrong ticket goes back after 3 others (srs.js grade) and the next checkpoints come every 3rd event, not 5th
+const cpQueue = checkpointQueue(checkpointPool(tickets, TYPES, SIGNS), boxes, due, misses);
+let gap = 5, untilTicket = 5;
 const best = JSON.parse(localStorage.getItem('td-drive-best') || '{}'); // longest clean streak per road
 let run = 0;
 const ROAD = new URLSearchParams(location.search).get('road'); // sign road: a family from signs.js, or null for the normal road
@@ -30,7 +32,7 @@ function wheel() {
   $('wheel').hidden = !gp;
   if (!gp) return null;
   const pressed = gp.buttons.some(b => b.pressed);
-  if (paused && pressed && !padBtn) resume(); // any wheel button continues after a lesson
+  if (paused && !asking && pressed && !padBtn) resume(); // any wheel button continues after a lesson
   padBtn = pressed;
   if (calib || (!maps[gp.id] && gp.mapping !== 'standard')) {
     calib ??= newSetup(gp.axes);
@@ -111,9 +113,36 @@ $('road').addEventListener('pointerdown', e => {
 
 function resume() { paused = false; $('lesson').hidden = true; }
 
+// 🎫 checkpoint: the road stops and asks the next due ticket that no road rule or sign teaches
+function checkpoint(ev) {
+  ev.done = true;
+  const t = cpQueue[0];
+  paused = asking = true; keys.clear(); cruise = 0;
+  $('lesson').innerHTML = `<h2 class="sign">🎫 ბილეთი #${t.id}</h2><p>${esc(t.q)}</p>` + (t.img ? `<img class="photo" src="img/${t.img}" alt="">` : '') +
+    `<div class="opts">${t.a.map((a, i) => `<button data-i="${i}"><kbd>${i + 1}</kbd> ${esc(a)}</button>`).join('')}</div>`;
+  $('lesson').hidden = false; $('lesson').scrollTop = 0;
+  const pick = i => {
+    if (!asking) return;
+    asking = false;
+    const ok = i === t.c;
+    answer(cpQueue, ok); gap = ok ? 5 : 3; untilTicket = Math.min(untilTicket, gap);
+    if (ok) {
+      score += 10; clean++; toast = 0.8; toastText = '✓ +10'; toastRGB = '48,209,88';
+      if (++run > (best[MODE] ?? 0)) { best[MODE] = run; localStorage.setItem('td-drive-best', JSON.stringify(best)); }
+      stats(); return resume();
+    }
+    run = 0; stats();
+    $('lesson').innerHTML = `<h2>✗ ბილეთი #${t.id}</h2><div class="card">${card(t)}</div>${why(t)}<button id="go">▶ გაგრძელება <kbd>Enter</kbd></button>`;
+    $('lesson').scrollTop = 0;
+    $('go').onclick = resume;
+  };
+  for (const b of $('lesson').querySelectorAll('.opts button')) b.onclick = () => pick(+b.dataset.i);
+  checkpoint.pick = pick;
+}
+
 // input
 addEventListener('keydown', e => {
-  if (paused) { if (e.key === 'Enter') resume(); return; }
+  if (paused) { if (asking && /^[1-4]$/.test(e.key)) checkpoint.pick(+e.key - 1); else if (!asking && e.key === 'Enter') resume(); return; }
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
   if (e.key === 'c' || e.key === 'C') return toggleCruise();
   keys.add(e.key);
@@ -142,11 +171,11 @@ function update(dt) {
   while (nextY - pos < 2000) { // one speed zone at a time; other events may sit inside it
     const zone = events.some(e => e.type === 'speed' && e.end > nextY);
     const type = TYPES.filter(t => !(zone && t === 'speed'))[Math.floor(Math.random() * (TYPES.length - zone))];
-    events.push(ROAD ? spawnSign(ROAD, nextY) : spawn(type, nextY));
+    events.push(ROAD ? spawnSign(ROAD, nextY) : --untilTicket === 0 ? (untilTicket = gap, { type: 'ticket', y: nextY }) : spawn(type, nextY)); // free drive: every 5th (3rd after a wrong ticket) is a 🎫 checkpoint
     nextY += type === 'speed' && !ROAD ? 600 : 900 + Math.random() * 600;
   }
   for (const ev of events) {
-    const r = ev.type === 'junction' ? pass(ev, prev, pos, carX) : ev.type === 'plate' ? undefined : tick(ev, prev, pos, v, dt);
+    const r = ev.type === 'junction' ? pass(ev, prev, pos, carX) : ev.type === 'plate' ? undefined : ev.type === 'ticket' ? void (!ev.done && prev < ev.y && pos >= ev.y && checkpoint(ev)) : tick(ev, prev, pos, v, dt);
     if (r === 'fine') fine(ev);
     if (r === 'waste') { score -= 15; toast = 1.2; toastText = '−15 ზედმეტი გაჩერება'; toastRGB = '255,200,60'; stats(); }
     if (r === 'ok') {

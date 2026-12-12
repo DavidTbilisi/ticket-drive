@@ -1,4 +1,5 @@
 // Road events for free-drive mode. Pure logic (no DOM) so rules.test.mjs can check it.
+import { buildQueue } from './srs.js';
 export const ROAD_L = 40, ROAD_R = 360, PX_PER_KMH = 6, LIGHT_CYCLE = 9.5, RAIL_FLASH = 6;
 
 const cat = (...c) => t => c.includes(t.cat);
@@ -27,6 +28,16 @@ export const RULES = {
 };
 
 export const pool = (r, tickets) => tickets.filter(t => r.tickets.includes(t.id) || r.about?.(t));
+// free drive's 🎫 checkpoints ask every ticket that its road rules (types) and signs never teach, so free drive reaches all tickets
+export function checkpointPool(tickets, types, signs) {
+  const taught = new Set([...types.flatMap(k => pool(RULES[k], tickets).map(t => t.id)), ...Object.values(signs).flatMap(s => s.tickets)]);
+  return tickets.filter(t => !taught.has(t.id));
+}
+// checkpoint order: tickets whose last answer was wrong first, the most-missed first; then the usual spaced-repetition order
+export function checkpointQueue(cp, boxes, due, misses, rnd = Math.random, day) {
+  const missed = t => due[t.id] != null && !boxes[t.id] ? misses[t.id] ?? 1 : 0;
+  return buildQueue(cp, boxes, rnd, due, day).sort((a, b) => missed(b) - missed(a)); // stable sort keeps the rest in order
+}
 // after a mistake: the rule's n least-shown tickets (seen = {id: times shown}), its linked tickets first on a tie
 export const lesson = (r, tickets, seen, n = 2) => pool(r, tickets)
   .sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0) || r.tickets.includes(b.id) - r.tickets.includes(a.id)).slice(0, n);
