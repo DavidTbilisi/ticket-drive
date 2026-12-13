@@ -1,5 +1,5 @@
 // Hub, game shell and the 8 ticket games (lanes runs in quiz.html). Every answer feeds the shared Leitner boxes.
-import { buildQueue, MASTERED, GOAL, today, dueCount, dailyView, passChance } from './srs.js';
+import { buildQueue, MASTERED, GOAL, today, dueCount, dailyView, passChance, readyStreak, EXAM_N, PASS_WRONG, READY_WRONG, READY_RUN } from './srs.js';
 import { boxes, due, daily, exams, answer, saveExam, exportAll, importAll, mistakes } from './progress.js';
 import { setup } from './app.js';
 import { GAMES, gameOf, signSets, orderTicket, fits, isYesNo } from './games.js';
@@ -13,7 +13,7 @@ const best = JSON.parse(localStorage.getItem('td-arcade') || '{}'); // best scor
 const learned = list => list.filter(t => (boxes[t.id] ?? 0) >= MASTERED).length;
 const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
 const params = new URLSearchParams(location.search), g = params.get('g'), exam = params.has('exam'), mist = params.has('mistakes');
-const EXAM_N = 30, EXAM_MAX_WRONG = 3, EXAM_MIN = 30;
+const EXAM_MAX_WRONG = PASS_WRONG, EXAM_MIN = 30;
 
 let pool, queue, t, lives, score, wrong, done, wrongIds, locked, tick, examEnd;
 
@@ -23,8 +23,12 @@ function hub() {
   $('total').innerHTML = `<b>ნასწავლი ${n} / ${tickets.length}</b> (${Math.round(n * 100 / tickets.length)}%)<div class="bar"><i style="width:${n * 100 / tickets.length}%"></i></div>` +
     `<p>📅 დღეს გასამეორებელი: <b>${dueCount(tickets, boxes, due)}</b> · დღის მიზანი ${d.count}/${GOAL} · 🔥 ${d.streak} დღე ზედიზედ</p>`;
   const last = exams.slice(-10);
-  $('ready').innerHTML = `🎓 ჩაბარების შანსი ახლა: <b>${Math.round(passChance(tickets, boxes) * 100)}%</b> (შეფასება ყუთებიდან)` +
-    (last.length ? `<br>ბოლო გამოცდები: ${last.map(e => e.pass ? '✅' : '❌').join('')} — ჩაბარდა ${last.filter(e => e.pass).length}/${last.length}` : '<br>გამოცდა ჯერ არ გაგივლიათ.');
+  const pct = maxWrong => Math.round(passChance(tickets, boxes, EXAM_N, maxWrong) * 100), run = readyStreak(exams);
+  const mark = e => e.done === EXAM_N && e.wrong <= READY_WRONG ? '🟢' : e.done === EXAM_N && e.wrong <= PASS_WRONG ? '✅' : '❌'; // recomputed: old exams saved pass at 3 wrong
+  $('ready').innerHTML = `🎓 ჩაბარების შანსი ახლა: <b>${pct(PASS_WRONG)}%</b> (${EXAM_N - PASS_WRONG}/${EXAM_N}) · ${EXAM_N - READY_WRONG}/${EXAM_N}-ზე: ${pct(READY_WRONG)}% (შეფასება ყუთებიდან)` +
+    (last.length ? `<br>ბოლო გამოცდები: ${last.map(mark).join('')} — 🟢 = ${EXAM_N - READY_WRONG}+ სწორი` : '<br>გამოცდა ჯერ არ გაგივლიათ.') +
+    `<br>${run >= READY_RUN ? `📅 <b>მზად ხართ: ${run} გამოცდა ზედიზედ ${EXAM_N - READY_WRONG}/${EXAM_N}+ — დაჯავშნეთ ნამდვილი გამოცდა!</b>`
+      : `ნამდვილი გამოცდის დაჯავშნამდე: ${run}/${READY_RUN} გამოცდა ზედიზედ ${EXAM_N - READY_WRONG}/${EXAM_N}+`}`;
   // 🎯 the game with the smallest learned share is the place to start
   const share = Object.keys(GAMES).map(id => { const list = tickets.filter(x => game.get(x.id) === id); return [id, learned(list) / list.length, list.length]; });
   const focus = share.sort((a, b) => a[1] - b[1] || b[2] - a[2])[0][0];
@@ -140,7 +144,9 @@ function examOver() {
   const pass = wrong <= EXAM_MAX_WRONG && done === EXAM_N;
   saveExam({ day: today(), done, wrong, pass });
   $('feedback').innerHTML = '';
+  const run = readyStreak(exams);
   $('stage').innerHTML = `<p class="q">${pass ? '🎉 ჩაბარდა!' : '❌ ვერ ჩაბარდა.'} ${done}/${EXAM_N} ბილეთი, შეცდომა ${wrong} (დასაშვებია ${EXAM_MAX_WRONG}).</p>` +
+    `<p>${run >= READY_RUN ? `📅 ${run} გამოცდა ზედიზედ ${EXAM_N - READY_WRONG}/${EXAM_N}+ — დაჯავშნეთ ნამდვილი გამოცდა!` : `ზედიზედ ${EXAM_N - READY_WRONG}/${EXAM_N}+: ${run}/${READY_RUN}`}</p>` +
     (done < EXAM_N ? '<p>დრო ამოიწურა.</p>' : '') +
     (wrongIds.length ? `<p>შეცდომები: ${wrongIds.map(id => `<a href="arcade.html?g=${game.get(id)}&t=${id}">#${id}</a>`).join(' · ')} — ისინი თამაშებში პირველი შეგხვდებათ.</p>` : '') +
     '<button id="again" class="mount">🎓 ახალი გამოცდა</button>';

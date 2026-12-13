@@ -54,8 +54,9 @@ The hub shows learned tickets per game and in total. All games share the Leitner
 | 🛣 Lanes | everything else, in ticket mode (`quiz.html?g=lanes`) | 307 |
 
 Three lives (a fuel gauge in ⛽) per run; best score per game is saved. `arcade.html?g=signs&t=96` opens a ticket first.
-**🎓 Exam**: 30 random tickets from all games, 30 minutes, at most 3 wrong; mistakes link to their game.
-The hub shows the last 10 exams and a pass chance estimated from the boxes (a rough guess, not a promise).
+**🎓 Exam**: 30 random tickets from all games, 30 minutes, at most 5 wrong (25/30, the official pass mark at sa.gov.ge); mistakes link to their game.
+The hub shows the last 10 exams (🟢 = 27/30 or better) and pass chances at 25/30 and 27/30 estimated from the boxes (a rough guess, not a promise).
+After 3 exams in a row at 27/30 or better it says to book the real exam: the 2-question buffer covers a different random 30 (`readyStreak` in `srs.js`).
 
 **Learning over time** (`srs.js`, shared by ticket mode and the games): a right answer moves a ticket up a box
 and schedules it again in 1, 3, 7, 14 or 30 days; a wrong one goes back to box 0. Due reviews come first,
@@ -68,7 +69,8 @@ the 📥 button in the hub downloads all 532 photos (55 MB). Tap a photo to zoom
 To rebuild them: `python tools/depth.py model.onnx list.txt` with onnxruntime, numpy and pillow;
 the model is `onnx/model.onnx` from huggingface.co/onnx-community/depth-anything-v2-small.
 
-**After a wrong answer** you see the ticket's topic, and the road rule it teaches when `rules.js` links one (about 25 tickets).
+**After a wrong answer** you see the ticket's topic, the principle that decides it (🧠, `kernel.js`: 860 of 1083 tickets), and the road rule it teaches when `rules.js` links one (about 25 tickets).
+The principles (P1 safety first, P2 the full list beats "only", P9 sign shapes, …) come from the derivation kernel in the Neural-OS-Research wiki: they work out an answer instead of recalling it.
 The ticket data has no written explanations. **🔁 My mistakes** drills the tickets you last answered wrong, and **🔍** opens any ticket by number.
 **💾 / 📂** save progress to a file and restore it in another browser or on a phone.
 
