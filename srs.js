@@ -41,6 +41,16 @@ export const dailyView = (daily, day = today()) => ({
   streak: daily.day === day || (daily.day === day - 1 && daily.count >= GOAL) ? daily.streak ?? 0 : 0,
 });
 
+// Exam bar: sa.gov.ge passes at 25/30 (5 wrong); book the real exam after 3 mock exams in a row at 27/30 or better,
+// a 2-question buffer against a different random 30 (Neural-OS wiki, georgian-driving-exam-b-drill-ladder rung 8).
+export const EXAM_N = 30, PASS_WRONG = 5, READY_WRONG = 3, READY_RUN = 3;
+// mock exams ending the list that are complete with at most READY_WRONG wrong
+export function readyStreak(exams) {
+  let n = exams.length;
+  while (n > 0 && exams[n - 1].done === EXAM_N && exams[n - 1].wrong <= READY_WRONG) n--;
+  return exams.length - n;
+}
+
 // Chance to pass an exam of n random tickets with at most maxWrong mistakes. A rough guess from the boxes:
 // unseen tickets are a guess among the answers, learned ones are almost always right.
 const P_RIGHT = [0.5, 0.7, 0.8, 0.9, 0.95, 0.97];
