@@ -1,7 +1,7 @@
 // node signs.test.mjs — linked tickets are real; junctions judge by lane
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { SIGNS, FAMILIES, spawnSign, pass, laneOf, signRule, record, signsOf, isKnown } from './signs.js';
+import { SIGNS, FAMILIES, spawnSign, pass, laneOf, signRule, signQuestion, record, signsOf, isKnown } from './signs.js';
 
 const ids = new Set(JSON.parse(readFileSync(new URL('tickets.json', import.meta.url))).map(t => t.id));
 for (const [c, s] of Object.entries(SIGNS)) {
@@ -25,4 +25,20 @@ for (const ok of [true, true, false, true, true]) record(st, '3.2', ok);
 assert.deepEqual(st['3.2'], { ok: 4, n: 5, run: 2 }); assert(!isKnown(st, '3.2'));
 record(st, '3.2', true); assert(isKnown(st, '3.2'));
 assert(signsOf(182).includes('3.1') && signsOf(182).includes('3.2'));
+// signs you know come rarely, and no sign comes twice in a row
+{
+  const known = Object.keys(SIGNS).filter(c => SIGNS[c].fam === 'prohib' && SIGNS[c].go).slice(1), stats = Object.fromEntries(known.map(c => [c, { run: 3 }]));
+  let last = null, k = 0;
+  for (let i = 0; i < 2000; i++) {
+    const ev = spawnSign('prohib', 0, Math.random, stats, last);
+    assert.notEqual(ev.sign, last); last = ev.sign;
+    if (ev.type === 'plate') continue;
+    if (known.includes(ev.sign)) k++;
+  }
+  assert(k > 0 && k < 1000 * 0.75, `known signs shown ${k}`);
+}
+for (const c in SIGNS) { // every sign can be asked: its own name once among different ones
+  const { names, right } = signQuestion(c);
+  assert(names.length >= 3 && new Set(names).size === names.length && names[right] === SIGNS[c].name, c);
+}
 console.log('signs ok:', Object.keys(SIGNS).length, 'signs');

@@ -14,6 +14,7 @@
   #cat { width: 100%; }
   #q { font-size: 18px; margin: 12px 0; }
   #img { display: block; max-width: 100%; max-height: 240px; background: #fff; border: 2px solid var(--border); }
+  #img[hidden] { display: none; }
   ol { padding: 0; list-style: none; }
   li { margin: 8px 0; padding: 8px 10px; background: var(--card); border: 2px solid var(--border); border-left-width: 10px;
        box-shadow: 3px 3px 0 var(--shadow); cursor: pointer; }
@@ -30,13 +31,14 @@
     <select id="cat"></select>
     <span id="stats"></span>
   </div>
+  <div id="sim" class="small"></div>
   <div id="q"></div>
   <img id="img" alt="">
   <ol id="answers"></ol>
-  <div id="msg"></div>
+  <div id="msg" aria-live="polite"></div>
   <p class="small">
-    <kbd>←</kbd><kbd>→</kbd> or <kbd>1</kbd>–<kbd>4</kbd> change lane · hold <kbd>↑</kbd>/<kbd>Space</kbd> to drive ·
-    drive through the gate with the correct answer · <kbd>Enter</kbd> next after a mistake
+    <kbd>←</kbd><kbd>→</kbd> ან <kbd>1</kbd>–<kbd>4</kbd> ზოლის შეცვლა · დააჭირეთ და გეჭიროთ <kbd>↑</kbd>/<kbd>Space</kbd>, რომ იაროთ ·
+    გაიარეთ სწორი პასუხის კარიბჭეში · <kbd>Enter</kbd> შემდეგი ბილეთი შეცდომის შემდეგ
   </p>
 </div>
 <div id="game">

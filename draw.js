@@ -42,9 +42,28 @@ function arrows(ctx, x, y, dirs, c) {
 }
 // a sign from signs.js: its Figma artwork once loaded; until then (or if missing) its look = { shape, fill, ring, ink, text, arrow, slash, bar }
 const art = {};
+// the artwork is a sign on a white page: clear the white that touches the edge, unless the sign itself is white to the edge.
+// deep = how far in from the edge; plates (5–8) are rectangles, where a white arrow may touch the edge
+function cutOut(img, deep) {
+  const c = Object.assign(document.createElement('canvas'), { width: img.naturalWidth, height: img.naturalHeight }), g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  const { width: w, height: h } = c, d = g.getImageData(0, 0, w, h), px = d.data, todo = [];
+  for (let x = 0; x < w; x++) todo.push(x, (h - 1) * w + x);
+  for (let y = 0; y < h; y++) todo.push(y * w, y * w + w - 1);
+  let n = 0;
+  while (todo.length) {
+    const i = todo.pop(), o = i * 4, x = i % w, y = (i - x) / w;
+    if (Math.min(x, y, w - 1 - x, h - 1 - y) >= deep || !px[o + 3] || Math.min(px[o], px[o + 1], px[o + 2]) < 225) continue;
+    px[o + 3] = 0; n++;
+    if (x) todo.push(i - 1); if (x < w - 1) todo.push(i + 1); if (y) todo.push(i - w); if (y < h - 1) todo.push(i + w);
+  }
+  if (n < w * h * .6) g.putImageData(d, 0, 0);
+  return c;
+}
 export function roadSign(ctx, x, y, code) {
-  const img = art[code] ??= Object.assign(new Image(), { src: `img/signs/${code}.png` });
-  if (img.naturalWidth) { const k = 40 / Math.max(img.naturalWidth, img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k; return ctx.drawImage(img, x - w / 2, y - h / 2, w, h); }
+  if (!(code in art)) { art[code] = null; const img = new Image(); img.onload = () => { art[code] = cutOut(img, /^[5-8]/.test(code) ? 5 : Infinity); }; img.src = `img/signs/${code}.png`; }
+  const img = art[code];
+  if (img) { const k = 40 / Math.max(img.width, img.height), w = img.width * k, h = img.height * k; return ctx.drawImage(img, x - w / 2, y - h / 2, w, h); }
   const look = SIGNS[code].look ?? { shape: 'rect', text: code };
   const { shape = 'circle', fill = '#fff', ring, ink = '#000', text, arrow, slash, bar } = look;
   ctx.beginPath();
@@ -115,7 +134,7 @@ export function drawEvent(ctx, ev, sy) {
     ctx.fillStyle = '#fff'; ctx.fillRect(198, sy(ev.end), 4, ev.end - ev.y); // solid centre line: no lane change
   } else if (ev.type === 'ticket') { // 🎫 checkpoint gate across the road
     ctx.fillStyle = ev.done ? '#555' : '#f5e65e'; ctx.fillRect(ROAD_L, y - 34, ROAD_R - ROAD_L, 30);
-    ctx.fillStyle = '#111'; ctx.font = 'bold 18px system-ui'; ctx.textAlign = 'center'; ctx.fillText('🎫 ბილეთი', 200, y - 12);
+    ctx.fillStyle = '#111'; ctx.font = 'bold 18px system-ui'; ctx.textAlign = 'center'; ctx.fillText(ev.text ?? '🎫 ბილეთი', 200, y - 12);
   } else if (ev.type === 'plate') {
     roadSign(ctx, 380, y, ev.sign);
   } else if (ev.type === 'junction') {

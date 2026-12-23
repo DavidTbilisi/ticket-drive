@@ -317,13 +317,23 @@ export const signRule = code => {
 };
 
 const pick = (a, rnd) => a[Math.floor(rnd() * a.length)];
-// half junctions (a sign you must obey), half roadside signs to tap and learn
-export function spawnSign(fam, y, rnd = Math.random) {
+// half junctions (a sign you must obey), half roadside signs to tap and learn.
+// Never the last sign again, and 4 of 5 times one you don't know yet (stats), so known signs come back only to refresh.
+export function spawnSign(fam, y, rnd = Math.random, stats = {}, last = null) {
   const codes = Object.keys(SIGNS).filter(c => SIGNS[c].fam === fam);
   const lanes = codes.filter(c => SIGNS[c].go), plates = codes.filter(c => !SIGNS[c].go);
   const junction = !plates.length || (lanes.length && rnd() < 0.5);
-  const sign = pick(junction ? lanes : plates, rnd);
+  const all = junction ? lanes : plates, other = all.filter(c => c !== last), fresh = other.filter(c => !isKnown(stats, c));
+  const sign = pick(fresh.length && rnd() < 0.8 ? fresh : other.length ? other : all, rnd);
   return junction ? { type: 'junction', y, sign, want: pick(SIGNS[sign].place === 'island' ? 'LR' : 'LSR', rnd) } : { type: 'plate', y, sign };
+}
+
+// question about a sign: its name among up to 3 other names of the same family (some signs share a name); right = index of its own
+export function signQuestion(code, rnd = Math.random) {
+  const { fam, name } = SIGNS[code], mixed = a => a.map(x => [rnd(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  const others = [...new Set(Object.values(SIGNS).filter(s => s.fam === fam && s.name !== name).map(s => s.name))];
+  const names = mixed([name, ...mixed(others).slice(0, 3)]);
+  return { names, right: names.indexOf(name) };
 }
 
 // car at x crosses the junction line: 'ok' or 'fine' (ev.lane remembers where it went)

@@ -54,3 +54,13 @@ export function principle(t) {
   if (sh === 's3-only-incl' && t.img) return 'E1 — სურათიან ბილეთში P2-ს ნუ ენდობი: აქ სცენა წყვეტს და არა პასუხების ფორმა. წაიკითხე სიტუაცია და გამოიყვანე: ' + LATTICE + '.';
   return HINT[sh] ?? (cluster === 'SIGN' ? HINT['s2-roman'] : '');
 }
+
+// tickets whose right answer goes against their own principle: P1 (careful answer) but the right one permits,
+// P2 (widest answer) but the right one is narrower than an answer on offer. The learner must know, or the hint teaches the wrong thing.
+const PERMITS = /^(აქვს უფლება|უფლება აქვ|დასაშვებია|მოძრაობა ნებადართულია|არ (ეკრძალება|დაარღვევს|არღვევს|არის ვალდებული|არის აკრძალული|არის? სავალდებულო))/;
+const WIDE = /როგორც|ასევე|აგრეთვე|ყველა|ნებისმიერ/;
+export function exception(t) {
+  const right = t.a[t.c].trim(), p = principle(t);
+  if (p.startsWith('P1 ')) return PERMITS.test(right);
+  return p.startsWith('P2 ') && !WIDE.test(right) && t.a.some(a => WIDE.test(a));
+}

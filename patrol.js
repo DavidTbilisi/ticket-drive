@@ -2,11 +2,21 @@ import { setup } from './app.js';
 import { RULES } from './rules.js';
 import { newScene, step, weakest, skill } from './traffic.js';
 import { drawRoad, drawEvent, drawCar } from './draw.js';
+import { camera, drawScene, is3D, setView } from './view3d.js';
 import { esc, links, ticketView } from './ticket.js';
 
 const $ = id => document.getElementById(id);
 const ctx = $('road').getContext('2d');
 const sy = y => 640 - y; // world y (distance from the bottom edge) → screen y
+let view3 = is3D();
+const cam = camera({ x: 200, y: 35, h: 760, pitch: 1, f: 570, w: 400, H: 640, mid: 195 }); // 3D: a drone above the near end of the road
+const K = Math.min(2, Math.ceil(devicePixelRatio)); // sharp on phones
+$('road').width = 400 * K; $('road').height = 640 * K; ctx.scale(K, K);
+// centre of a car on screen, and its scale
+const mid = c => view3 ? cam.p(c.x, c.pos - 25, 12) : [c.x, sy(c.pos) + 25, 1];
+const label = () => { $('view').textContent = view3 ? '🗺 ხედი ზემოდან' : '🧊 3D ხედი'; };
+$('view').onclick = () => { view3 = !view3; setView(view3 ? '3d' : '2d'); label(); };
+label();
 
 const SHIFT = +new URLSearchParams(location.search).get('shift') || 180; // seconds; patrol.html?shift=60 for a short one
 let scene, paused, picked, score, caught, wrong, missed, innocent, left, shift;
@@ -29,13 +39,13 @@ function count(type, k) {
 
 function endShift() {
   paused = true;
-  const best = saved.best == null || score > saved.best;
+  const best = score > (saved.best ?? 0);
   if (best) saved.best = score;
   localStorage.setItem('td-patrol', JSON.stringify(saved));
   const rows = Object.entries(shift).map(([t, { caught: c, missed: m }]) =>
     `<li>${RULES[t].name}: დაჭერილი ${c} · გაშვებული ${m}</li>`).join('');
   const weak = (st, label) => { const t = weakest(st, label ? 3 : 1); return t ? `<p>${label || 'ამ ცვლაში'} სუსტი წესი: <b>${RULES[t].name}</b><br>გაიმეორეთ ბილეთები: ${links(RULES[t].tickets)}</p>` : ''; };
-  const html = `<b>⏱ ცვლა დასრულდა.</b> ქულა ${score}${best ? ' — ახალი რეკორდი! 🏆' : ` (რეკორდი ${saved.best})`}<br>` +
+  const html = `<b>⏱ ცვლა დასრულდა.</b> ქულა ${score}${best ? ' — ახალი რეკორდი! 🏆' : ` (რეკორდი ${saved.best ?? 0})`}<br>` +
     `უდანაშაულო მძღოლის გაჩერება: ${innocent}` +
     (rows ? `<ul>${rows}</ul>` : '<p>დამრღვევი არ შეგხვედრიათ.</p>') +
     (weak(shift) || (rows ? '<p>არცერთი დამრღვევი არ გაგიშვიათ 👏</p>' : '')) + weak(saved.rules, 'ყველა ცვლაში');
@@ -57,7 +67,8 @@ function snapshot(car) {
   const c = document.createElement('canvas'); c.width = 200; c.height = 320;
   const g = c.getContext('2d');
   g.drawImage($('road'), 0, 0, 200, 320);
-  g.strokeStyle = '#ff3b30'; g.lineWidth = 3; g.beginPath(); g.arc(car.x / 2, (sy(car.pos) + 25) / 2, 22, 0, 7); g.stroke();
+  const [x, y] = mid(car);
+  g.strokeStyle = '#ff3b30'; g.lineWidth = 3; g.beginPath(); g.arc(x / 2, y / 2, 22, 0, 7); g.stroke();
   return c.toDataURL('image/jpeg', 0.7);
 }
 
@@ -88,7 +99,7 @@ function answer(type) {
 $('road').onpointerdown = e => {
   if (paused) return;
   const r = $('road').getBoundingClientRect(), x = (e.clientX - r.left) * 400 / r.width, y = (e.clientY - r.top) * 640 / r.height;
-  const car = scene.cars.find(c => Math.abs(x - c.x) < 26 && y > sy(c.pos) - 12 && y < sy(c.pos) + 62);
+  const car = scene.cars.find(c => { const [cx, cy] = mid(c); return Math.abs(x - cx) < 26 && Math.abs(y - cy) < 37; });
   if (!car) return;
   paused = true; picked = car;
   // every rule, not only the ones in this scene: you have to know what you saw
@@ -115,31 +126,35 @@ function update(dt) {
 }
 
 function draw() {
-  drawRoad(ctx, 0);
-  for (const ev of scene.events) drawEvent(ctx, ev, sy);
-  for (const c of scene.cars) drawCar(ctx, c.x, sy(c.pos) + 25, c.color, c.braking);
-  if (scene.events.some(ev => ev.type === 'lights')) { // night: dark road, beams for cars that have their lights on
+  const night = scene.events.some(ev => ev.type === 'lights');
+  if (view3) drawScene(ctx, cam, scene.events, scene.cars.map(c => ({ ...c, y: c.pos, lights: night && c.bad !== 'lights' })));
+  else {
+    drawRoad(ctx, 0);
+    for (const ev of scene.events) drawEvent(ctx, ev, sy);
+    for (const c of scene.cars) drawCar(ctx, c.x, sy(c.pos) + 25, c.color, c.braking);
+  }
+  if (night) { // night: dark road, beams for cars that have their lights on
     ctx.fillStyle = 'rgba(5,10,35,.6)'; ctx.fillRect(0, 0, 400, 640);
     ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,240,170,.35)';
     for (const c of scene.cars) if (c.bad !== 'lights') {
-      const y = sy(c.pos);
-      ctx.beginPath(); ctx.moveTo(c.x - 12, y); ctx.lineTo(c.x - 30, y - 90); ctx.lineTo(c.x + 30, y - 90); ctx.lineTo(c.x + 12, y); ctx.fill();
+      const p = (dx, dy) => view3 ? cam.p(c.x + dx, c.pos + dy) : [c.x + dx, sy(c.pos + dy)];
+      ctx.beginPath(); for (const [dx, dy] of [[-12, 0], [-30, 90], [30, 90], [12, 0]]) { const [x, y] = p(dx, dy); ctx.lineTo(x, y); } ctx.fill();
     }
     ctx.globalCompositeOperation = 'source-over';
   }
   for (const c of scene.cars) {
-    const y = sy(c.pos) + 25;
-    ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(c.x + 20, y - 8, 30, 16); // radar reading
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'left'; ctx.fillText(Math.round(c.v), c.x + 23, y + 4);
+    const [x, y] = mid(c);
+    ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(x + 20, y - 8, 30, 16); // radar reading
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'left'; ctx.fillText(Math.round(c.v), x + 23, y + 4);
     if (c.viol.length && !c.shot) c.shot = snapshot(c);
   }
-  for (const f of scene.fx) { ctx.font = `${30 + (1.2 - f.t) * 20}px system-ui`; ctx.textAlign = 'center'; ctx.fillText('💥', f.x, sy(f.y) - 20); }
+  for (const f of scene.fx) { ctx.font = `${30 + (1.2 - f.t) * 20}px system-ui`; ctx.textAlign = 'center'; const [x, y] = view3 ? cam.p(f.x, f.y, 30) : [f.x, sy(f.y) - 20]; ctx.fillText('💥', x, y); }
   if (picked) { // pulled over: siren lights
-    const y = sy(picked.pos) + 25, on = Math.floor(performance.now() / 250) % 2;
+    const [x, y] = mid(picked), on = Math.floor(performance.now() / 250) % 2;
     for (const [dx, col, lit] of [[-10, '#ff3b30', on], [10, '#3498db', !on]]) {
-      ctx.beginPath(); ctx.arc(picked.x + dx, y - 34, lit ? 8 : 5, 0, 7); ctx.fillStyle = lit ? col : '#333'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x + dx, y - 34, lit ? 8 : 5, 0, 7); ctx.fillStyle = lit ? col : '#333'; ctx.fill();
     }
-    ctx.strokeStyle = '#3498db'; ctx.lineWidth = 3; ctx.strokeRect(picked.x - 22, y - 31, 44, 62);
+    ctx.strokeStyle = '#3498db'; ctx.lineWidth = 3; ctx.strokeRect(x - 22, y - 31, 44, 62);
   }
   const sec = Math.max(0, Math.ceil(left));
   ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(8, 8, 84, 30);

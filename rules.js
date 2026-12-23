@@ -1,5 +1,4 @@
 // Road events for free-drive mode. Pure logic (no DOM) so rules.test.mjs can check it.
-import { buildQueue } from './srs.js';
 export const ROAD_L = 40, ROAD_R = 360, PX_PER_KMH = 6, LIGHT_CYCLE = 9.5, RAIL_FLASH = 6;
 
 const cat = (...c) => t => c.includes(t.cat);
@@ -33,14 +32,17 @@ export function checkpointPool(tickets, types, signs) {
   const taught = new Set([...types.flatMap(k => pool(RULES[k], tickets).map(t => t.id)), ...Object.values(signs).flatMap(s => s.tickets)]);
   return tickets.filter(t => !taught.has(t.id));
 }
-// checkpoint order: tickets whose last answer was wrong first, the most-missed first; then the usual spaced-repetition order
-export function checkpointQueue(cp, boxes, due, misses, rnd = Math.random, day) {
-  const missed = t => due[t.id] != null && !boxes[t.id] ? misses[t.id] ?? 1 : 0;
-  return buildQueue(cp, boxes, rnd, due, day).sort((a, b) => missed(b) - missed(a)); // stable sort keeps the rest in order
-}
 // after a mistake: the rule's n least-shown tickets (seen = {id: times shown}), its linked tickets first on a tie
 export const lesson = (r, tickets, seen, n = 2) => pool(r, tickets)
   .sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0) || r.tickets.includes(b.id) - r.tickets.includes(a.id)).slice(0, n);
+
+// which road event comes next: half the time a rule you broke and have not passed PRACTICE times since (debt = { type: passes still needed })
+export const PRACTICE = 3;
+export function nextType(types, debt, rnd = Math.random) {
+  const owed = types.filter(t => debt[t] > 0), from = owed.length && rnd() < 0.5 ? owed : types;
+  return from[Math.floor(rnd() * from.length)];
+}
+export function settle(debt, type, ok) { debt[type] = ok ? Math.max(0, (debt[type] ?? 0) - 1) : PRACTICE; }
 
 export function spawn(type, y, rnd = Math.random) {
   const ev = { type, y, t: 0 };
