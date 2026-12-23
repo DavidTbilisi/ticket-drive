@@ -317,13 +317,31 @@ export const signRule = code => {
 };
 
 const pick = (a, rnd) => a[Math.floor(rnd() * a.length)];
-// half junctions (a sign you must obey), half roadside signs to tap and learn
-export function spawnSign(fam, y, rnd = Math.random) {
+// half junctions (a sign you must obey), half roadside signs to tap and learn.
+// recent = signs shown so far, newest last: none of the last 3 comes again. 4 of 5 times it is one you don't know yet (stats), so known signs
+// come back only to refresh. Signs you got right last time are finished before many new ones start: half the time, and always once SET are open.
+export const SET = 5;
+export const isStarted = (stats, code) => !isKnown(stats, code) && stats[code]?.run > 0;
+// ask what a sign means right as you pass it? On a sign road when you never got it right or missed it last time (started ones wait for a 🪧 gate,
+// so you have to remember them); on the normal road, with its few signs and no gates, until you know it
+export const askNow = (stats, code, signRoad) => !isKnown(stats, code) && !(signRoad && isStarted(stats, code));
+export function spawnSign(fam, y, rnd = Math.random, stats = {}, recent = []) {
   const codes = Object.keys(SIGNS).filter(c => SIGNS[c].fam === fam);
   const lanes = codes.filter(c => SIGNS[c].go), plates = codes.filter(c => !SIGNS[c].go);
   const junction = !plates.length || (lanes.length && rnd() < 0.5);
-  const sign = pick(junction ? lanes : plates, rnd);
+  const all = junction ? lanes : plates, rest = n => all.filter(c => !recent.slice(-n).includes(c)), other = rest(3).length ? rest(3) : rest(1);
+  const fresh = other.filter(c => !isKnown(stats, c)), started = fresh.filter(c => isStarted(stats, c)), open = all.filter(c => isStarted(stats, c)).length;
+  const next = started.length && (open >= SET || rnd() < 0.5) ? started : fresh;
+  const sign = pick(next.length && rnd() < 0.8 ? next : other.length ? other : all, rnd);
   return junction ? { type: 'junction', y, sign, want: pick(SIGNS[sign].place === 'island' ? 'LR' : 'LSR', rnd) } : { type: 'plate', y, sign };
+}
+
+// question about a sign: its name among up to 3 other names of the same family (some signs share a name); right = index of its own
+export function signQuestion(code, rnd = Math.random) {
+  const { fam, name } = SIGNS[code], mixed = a => a.map(x => [rnd(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  const others = [...new Set(Object.values(SIGNS).filter(s => s.fam === fam && s.name !== name).map(s => s.name))];
+  const names = mixed([name, ...mixed(others).slice(0, 3)]);
+  return { names, right: names.indexOf(name) };
 }
 
 // car at x crosses the junction line: 'ok' or 'fine' (ev.lane remembers where it went)
@@ -333,11 +351,13 @@ export function pass(ev, prev, pos, x) {
   return SIGNS[ev.sign].go.includes(ev.lane) ? 'ok' : 'fine';
 }
 
-// Per-sign stats: stats[code] = { ok, n, run }; run = right answers in a row, MASTERED in a row = known.
+// Per-sign stats: stats[code] = { ok, n, run }; run = right answers in a row, MASTERED in a row = known, and it stays known after a mistake.
 // Fed by sign-road junctions and by every ticket answer whose picture shows the sign.
 export function record(stats, code, ok) {
   const s = stats[code] ??= { ok: 0, n: 0, run: 0 };
+  if (isKnown(stats, code)) s.known = true; // also for stats saved before this flag
   s.n++; if (ok) { s.ok++; s.run++; } else s.run = 0;
+  if (s.run >= MASTERED) s.known = true;
 }
 export const signsOf = id => Object.keys(SIGNS).filter(c => SIGNS[c].tickets.includes(id));
-export const isKnown = (stats, code) => (stats[code]?.run ?? 0) >= MASTERED;
+export const isKnown = (stats, code) => !!stats[code]?.known || (stats[code]?.run ?? 0) >= MASTERED;

@@ -19,6 +19,7 @@
   #go { width: 100%; font-size: 18px; padding: 12px; }
   .learnt { font-size: 13px; color: var(--muted); text-align: center; }
   #road { cursor: pointer; }
+  #cruise kbd { margin-left: 4px; vertical-align: middle; color: var(--text); } @media (pointer: coarse) { #cruise kbd { display: none; } }
   #road-mode { width: 100%; }
   #sign-stats summary { cursor: pointer; margin: 10px 0; font: bold 15px var(--mono); }
   #sign-table { border-collapse: collapse; font-size: 14px; width: 100%; }
@@ -33,19 +34,21 @@
 <body class="m-drive">
 <header class="top"><b>[ DL ]<span> DRIVELAB</span></b><a href="patrol.html">🚓 საპატრულო</a><a href="quiz.html">📝 ბილეთები</a><a href="arcade.html">🎮 თამაშები</a></header>
 <div id="panel">
+  <p><a href="arcade.html?today">📅 დღევანდელი 20 ბილეთი · გასამეორებელი: <span id="due"></span></a><br><a id="hist" href="arcade.html#history"></a></p>
   <p><select id="road-mode"><option value="">🛣 ჩვეულებრივი გზა</option><option value="warn">⚠ ნიშნების გზა: მაფრთხილებელი</option><option value="priority">🔶 ნიშნების გზა: პრიორიტეტის</option><option value="prohib">⛔ ნიშნების გზა: ამკრძალავი</option><option value="mandatory">🔵 ნიშნების გზა: მიმთითებელი</option><option value="special">🟦 ნიშნების გზა: განსაკუთრებულ მითითებათა</option><option value="service">🛠 ნიშნების გზა: სერვისის</option><option value="info">ℹ ნიშნების გზა: საინფორმაციო</option><option value="extra">➕ ნიშნების გზა: დამატებითი დაფები</option></select></p>
+  <p><button id="view"></button></p>
   <p id="wheel" hidden><span id="wheel-msg"></span> <button id="wheel-reset">🔁 პედლების მორგება</button></p>
   <details id="sign-stats"><summary id="sign-sum"></summary>
-    <p class="small">●●○ = სწორი პასუხები ზედიზედ; 3 ზედიზედ = ✅ ვიცი. ითვლება ნიშნების გზის გზაჯვარედინები და ყველა ბილეთი, რომლის სურათზეც ეს ნიშანია.</p>
+    <p class="small">●●○ = სწორი პასუხები ზედიზედ; 3 ზედიზედ = ✅ ვიცი, და შეცდომის შემდეგაც ასე რჩება. ითვლება „STOP“ ნიშანი ჩვეულებრივ გზაზე, ნიშნების გზის გზაჯვარედინები, 🪧 კითხვები და ყველა ბილეთი, რომლის სურათზეც ეს ნიშანია.</p>
     <table id="sign-table"></table></details>
   <p class="small">
-    <kbd>↑</kbd> გაზი · <kbd>↓</kbd>/<kbd>Space</kbd> მუხრუჭი · <kbd>←</kbd><kbd>→</kbd> საჭე · <kbd>C</kbd>/⏲ სიჩქარის ფიქსაცია (მუხრუჭი თიშავს, გაზი ზრდის). სათამაშო საჭე ან ჯოისტიკიც მუშაობს.
+    <kbd>↑</kbd> გაზი · <kbd>↓</kbd>/<kbd>Space</kbd> მუხრუჭი · <kbd>←</kbd><kbd>→</kbd> საჭე · <kbd>C</kbd>/⏲ სიჩქარის ფიქსაცია: ჩართულია, ანუ პედლის გარეშე მანქანა სიჩქარეს ინარჩუნებს (გაზი ზრდის, მუხრუჭი ამცირებს) · <kbd>V</kbd> 3D ხედი / ხედი ზემოდან. სათამაშო საჭე ან ჯოისტიკიც მუშაობს.
     დაიცავით წესები: შუქნიშანი, „STOP“, ქვეითთა გადასასვლელი, სიჩქარე, რკინიგზა.
     დააჭირეთ ნიშანს, რომ გაიგოთ მისი მნიშვნელობა.
     შეცდომისას თამაში ჩერდება და გაჩვენებთ ამ წესის ბილეთებს სწორი პასუხით.
     ცარიელ გადასასვლელზე ნუ გაჩერდებით: ზედმეტი გაჩერება −15.
     🎫 ბილეთის კარიბჭე: გზა ჩერდება და გეკითხებათ ბილეთს (პასუხი: დააჭირეთ ან <kbd>1</kbd>–<kbd>4</kbd>), სწორი +10. ასე თავისუფალი სვლა ყველა ბილეთს მოიცავს.
-    ნიშნების გზაზე: გზაჯვარედინამდე დადექით იმ ზოლში, სადაც ნიშანი გიშვებთ. 🧭 გიჩვენებთ, სად გინდათ წასვლა, მაგრამ ნიშანი მასზე მთავარია.
+    ნიშნების გზაზე: გზაჯვარედინამდე დადექით იმ ზოლში, სადაც ნიშანი გიშვებთ. 🧭 გიჩვენებთ, სად გინდათ წასვლა, მაგრამ ნიშანი მასზე მთავარია. თუ ნიშანი ჯერ კარგად არ იცით, მის გავლისას გკითხავთ, რას ნიშნავს (ჩვეულებრივ გზაზეც). 🪧 კარიბჭე გეკითხებათ, რას ნიშნავდა ნიშანი, რომელიც ახლახან გაიარეთ.
   </p>
   <div id="ticket" hidden></div>
   <div id="fines"></div>
@@ -55,7 +58,7 @@
   <div id="lesson" class="win" hidden></div>
   <canvas id="road" width="400" height="640"></canvas>
   <div id="pads" class="pads"><!-- steering under the left thumb, pedals under the right -->
-    <button data-k="ArrowLeft">←</button><button data-k="ArrowRight">→</button><button id="cruise" title="ფიქსირებული სიჩქარე (C)">⏲</button><button data-k="ArrowDown">↓</button><button data-k="ArrowUp" class="primary">↑</button>
+    <button data-k="ArrowLeft">←</button><button data-k="ArrowRight">→</button><button id="cruise" title="ფიქსირებული სიჩქარე (C)">⏲<kbd>C</kbd></button><button data-k="ArrowDown">↓</button><button data-k="ArrowUp" class="primary">↑</button>
   </div>
 </div>
 <script type="module" src="drive.js"></script>
