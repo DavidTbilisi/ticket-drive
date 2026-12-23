@@ -1,7 +1,7 @@
 // node signs.test.mjs — linked tickets are real; junctions judge by lane
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { SIGNS, FAMILIES, spawnSign, pass, laneOf, signRule, signQuestion, record, signsOf, isKnown } from './signs.js';
+import { SIGNS, FAMILIES, spawnSign, pass, laneOf, signRule, signQuestion, record, signsOf, isKnown, SET } from './signs.js';
 
 const ids = new Set(JSON.parse(readFileSync(new URL('tickets.json', import.meta.url))).map(t => t.id));
 for (const [c, s] of Object.entries(SIGNS)) {
@@ -30,7 +30,7 @@ assert(signsOf(182).includes('3.1') && signsOf(182).includes('3.2'));
   const known = Object.keys(SIGNS).filter(c => SIGNS[c].fam === 'prohib' && SIGNS[c].go).slice(1), stats = Object.fromEntries(known.map(c => [c, { run: 3 }]));
   let last = null, k = 0;
   for (let i = 0; i < 2000; i++) {
-    const ev = spawnSign('prohib', 0, Math.random, stats, last);
+    const ev = spawnSign('prohib', 0, Math.random, stats, [last]);
     assert.notEqual(ev.sign, last); last = ev.sign;
     if (ev.type === 'plate') continue;
     if (known.includes(ev.sign)) k++;
@@ -42,3 +42,20 @@ for (const c in SIGNS) { // every sign can be asked: its own name once among dif
   assert(names.length >= 3 && new Set(names).size === names.length && names[right] === SIGNS[c].name, c);
 }
 console.log('signs ok:', Object.keys(SIGNS).length, 'signs');
+
+{ // once known, always known: also for stats saved before the known flag
+  const s = { old: { ok: 3, n: 3, run: 3 } };
+  for (const ok of [true, true, false, true]) record(s, 'a', ok);
+  assert(!isKnown(s, 'a'));
+  record(s, 'a', true); record(s, 'a', true); assert(isKnown(s, 'a'));
+  record(s, 'a', false); record(s, 'old', false);
+  assert(isKnown(s, 'a') && isKnown(s, 'old') && s.a.run === 0);
+}
+
+{ // started signs are finished first: with SET open only those come (or a known one to refresh), and never one of the last 3
+  const plates = Object.keys(SIGNS).filter(c => SIGNS[c].fam === 'warn'), open = plates.slice(0, SET), recent = [];
+  const stats = Object.fromEntries(open.map(c => [c, { ok: 1, n: 1, run: 1 }]));
+  let started = 0;
+  for (let i = 0; i < 500; i++) { const { sign } = spawnSign('warn', 0, Math.random, stats, recent); assert(!recent.slice(-3).includes(sign)); recent.push(sign); if (open.includes(sign)) started++; }
+  assert(started > 350, `${started} of 500`);
+}

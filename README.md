@@ -26,10 +26,10 @@ are linked to the tickets whose picture shows them, the other 83 appear in no ti
 (a 🧭 navigator suggests a direction the sign may forbid); a wrong lane pauses and shows that sign's tickets. Other signs stand by the road: tap them to learn.
 
 Every 4th event is a 🪧 gate: it asks what a sign you just passed means (`signQuestion` in `signs.js`), and a wrong one is asked again at the next gate.
-Signs you know come rarely, and never the same sign twice in a row.
+Signs you got right last time come back until you know them, about 5 at a time (`SET` in `signs.js`), before many new ones start. Signs you know come rarely, and none of the last 3 signs repeats.
 
 **Sign stats** (📊 under the score): each sign's right answers out of all answers, from sign-road junctions and 🪧 gates, and from every ticket whose picture shows it.
-Three right in a row = known; the header counts known signs out of 289. The list shows each sign's picture. The score line shows the clean-pass streak and its record per road.
+Obeying or running a STOP sign on the normal road counts too. Three right in a row = known, and a later mistake does not undo it; the header counts known signs out of 289. The list shows each sign's picture. The score line shows the clean-pass streak and its record per road.
 
 **Steering wheel / gamepad** (`wheel.js`, browser Gamepad API): the wheel steers, the pedals drive, any wheel button continues after a lesson.
 Pedals differ per model, so the first time the page asks you to press gas, then brake, fully and let go (saved per device; 🔁 redoes it). An Xbox-style pad needs no setup.

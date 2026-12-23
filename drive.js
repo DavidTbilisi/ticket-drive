@@ -4,7 +4,7 @@ import { buildQueue, dueCount, totals } from './srs.js';
 import { drawRoad, drawEvent, drawCar, sign, signSpots } from './draw.js';
 import { camera, drawScene, spots3d, is3D, setView } from './view3d.js';
 import { esc, links, ticketView, card, why, compare, mix, similar } from './ticket.js';
-import { SIGNS, FAMILIES, DIR, signRule, signQuestion, spawnSign, pass, isKnown } from './signs.js';
+import { SIGNS, FAMILIES, DIR, signRule, signQuestion, spawnSign, pass, isKnown, isStarted } from './signs.js';
 import { history, signStats, recordSign, boxes, due, misses, answer, recheck, startLearn } from './progress.js';
 import { newSetup, learn, read } from './wheel.js';
 
@@ -24,7 +24,7 @@ const cpReady = () => (cpQueue.length || (cpQueue = buildQueue(tickets.filter(t 
 const debt = JSON.parse(localStorage.getItem('td-drive-debt') || '{}'); // rules broken on the road → passes still needed
 const judged = (type, ok) => { if (RULES[type]) { settle(debt, type, ok); localStorage.setItem('td-drive-debt', JSON.stringify(debt)); } };
 let gap = 5, untilTicket = 5;
-let lastSign = null, untilQuiz = 4, passed = []; // sign road: every 4th event asks about a roadside sign you just passed
+let recent = [], untilQuiz = 4, passed = []; // sign road: every 4th event asks about a roadside sign you just passed
 const best = JSON.parse(localStorage.getItem('td-drive-best') || '{}'); // longest clean streak per road
 let run = 0;
 const ROAD = new URLSearchParams(location.search).get('road'); // sign road: a family from signs.js, or null for the normal road
@@ -60,7 +60,7 @@ function stats() {
   const [right, wrong] = totals(history); $('hist').textContent = `📜 ისტორია: ✓ ${right} · ✗ ${wrong}`;
   // sign stats: known = right MASTERED times in a row; ✓ right / answered, from sign-road junctions and ticket answers
   const all = Object.keys(SIGNS), fams = Object.keys(FAMILIES).sort((a, b) => (b === ROAD) - (a === ROAD));
-  $('sign-sum').textContent = `📊 ნიშნები: ვიცი ${all.filter(c => isKnown(signStats, c)).length}/${all.length} · 🌱 ${all.filter(c => !isKnown(signStats, c) && signStats[c]?.run > 0).length}`;
+  $('sign-sum').textContent = `📊 ნიშნები: ვიცი ${all.filter(c => isKnown(signStats, c)).length}/${all.length} · 🌱 ${all.filter(c => isStarted(signStats, c)).length}`;
   $('sign-table').innerHTML = fams.map(f => {
     const cs = all.filter(c => SIGNS[c].fam === f);
     return `<tr><th colspan="3">${FAMILIES[f]}: ${cs.filter(c => isKnown(signStats, c)).length}/${cs.length}</th></tr>` + cs.map(c => {
@@ -70,10 +70,12 @@ function stats() {
   }).join('');
 }
 
+// the sign that passing this event proves you know: a junction's sign, or STOP, which always asks for a full stop (others can be passed by just driving on)
+const signOf = ev => ev.type === 'junction' ? ev.sign : ev.type === 'stop' ? '2.4' : null;
 function fine(ev) {
   const r = ev.type === 'junction' ? signRule(ev.sign) : RULES[ev.type];
   score -= r.fine; fines++; flash = 0.6; run = 0;
-  if (ev.type === 'junction') recordSign(ev.sign, false);
+  if (signOf(ev)) recordSign(signOf(ev), false);
   toast = 1.2; toastText = `−${r.fine}`; toastRGB = '255,90,80'; // on phones the fine cards are below the road
   const ts = lesson(r, tickets, seen);
   for (const t of ts) seen[t.id] = (seen[t.id] ?? 0) + 1;
@@ -163,11 +165,11 @@ function reward() {
   stats();
 }
 
-// 🪧 sign road: what did the sign you just passed mean? One you don't know yet first. A wrong one is asked again at the next gate.
+// 🪧 sign road: what did the sign you just passed mean? One you started first, then one you don't know yet. A wrong one is asked again at the next gate.
 const art = c => `<img class="sign-art" src="img/signs/${c}.png" alt="" onerror="this.remove()">`;
 function signQuiz(ev) {
   ev.done = true;
-  const code = passed.find(c => !isKnown(signStats, c)) ?? passed.at(-1);
+  const code = passed.find(c => isStarted(signStats, c)) ?? passed.find(c => !isKnown(signStats, c)) ?? passed.at(-1);
   if (!code) return;
   const { names, right } = signQuestion(code);
   question(`<h2 class="sign">🪧 რას ნიშნავს ეს ნიშანი?</h2>${art(code)}`, names, i => {
@@ -214,8 +216,8 @@ function update(dt) {
   while (nextY - pos < 2000) { // one speed zone at a time; other events may sit inside it
     const zone = events.some(e => e.type === 'speed' && e.end > nextY);
     const type = nextType(TYPES.filter(t => !(zone && t === 'speed')), debt);
-    events.push(ROAD ? (--untilQuiz === 0 ? (untilQuiz = 4, { type: 'ticket', y: nextY, text: '🪧 ნიშანი' }) : spawnSign(ROAD, nextY, Math.random, signStats, lastSign)) : --untilTicket <= 0 && cpReady() ? (untilTicket = gap, { type: 'ticket', y: nextY }) : spawn(type, nextY)); // free drive: every 5th (3rd after a wrong ticket) is a 🎫 checkpoint
-    lastSign = events.at(-1).sign ?? lastSign;
+    events.push(ROAD ? (--untilQuiz === 0 ? (untilQuiz = 4, { type: 'ticket', y: nextY, text: '🪧 ნიშანი' }) : spawnSign(ROAD, nextY, Math.random, signStats, recent)) : --untilTicket <= 0 && cpReady() ? (untilTicket = gap, { type: 'ticket', y: nextY }) : spawn(type, nextY)); // free drive: every 5th (3rd after a wrong ticket) is a 🎫 checkpoint
+    if (events.at(-1).sign) recent = [...recent.slice(-2), events.at(-1).sign];
     nextY += type === 'speed' && !ROAD ? 600 : 900 + Math.random() * 600;
   }
   for (const ev of events) {
@@ -224,7 +226,7 @@ function update(dt) {
     if (r === 'waste') { score -= 15; toast = 1.2; toastText = '−15 ზედმეტი გაჩერება'; toastRGB = '255,200,60'; stats(); }
     if (r === 'ok') {
       judged(ev.type, true);
-      if (ev.type === 'junction') recordSign(ev.sign, true);
+      if (signOf(ev)) recordSign(signOf(ev), true);
       reward(); }
   }
   events = events.filter(e => (e.end ?? e.y) - pos > -800);
