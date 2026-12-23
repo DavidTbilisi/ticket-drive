@@ -1,7 +1,7 @@
 // node signs.test.mjs — linked tickets are real; junctions judge by lane
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { SIGNS, FAMILIES, spawnSign, pass, laneOf, signRule, signQuestion, record, signsOf, isKnown, SET } from './signs.js';
+import { SIGNS, FAMILIES, spawnSign, pass, laneOf, signRule, signQuestion, record, signsOf, isKnown, SET, askNow } from './signs.js';
 
 const ids = new Set(JSON.parse(readFileSync(new URL('tickets.json', import.meta.url))).map(t => t.id));
 for (const [c, s] of Object.entries(SIGNS)) {
@@ -58,4 +58,9 @@ console.log('signs ok:', Object.keys(SIGNS).length, 'signs');
   let started = 0;
   for (let i = 0; i < 500; i++) { const { sign } = spawnSign('warn', 0, Math.random, stats, recent); assert(!recent.slice(-3).includes(sign)); recent.push(sign); if (open.includes(sign)) started++; }
   assert(started > 350, `${started} of 500`);
+}
+
+{ // asked while passing: new and missed signs everywhere, started ones only on the normal road, known ones never
+  const s = { missed: { ok: 1, n: 2, run: 0 }, started: { ok: 1, n: 1, run: 1 }, known: { ok: 3, n: 4, run: 0, known: true } };
+  assert.deepEqual(['new', 'missed', 'started', 'known'].map(c => [askNow(s, c, true), askNow(s, c, false)]), [[true, true], [true, true], [false, true], [false, false]]);
 }

@@ -322,6 +322,9 @@ const pick = (a, rnd) => a[Math.floor(rnd() * a.length)];
 // come back only to refresh. Signs you got right last time are finished before many new ones start: half the time, and always once SET are open.
 export const SET = 5;
 export const isStarted = (stats, code) => !isKnown(stats, code) && stats[code]?.run > 0;
+// ask what a sign means right as you pass it? On a sign road when you never got it right or missed it last time (started ones wait for a 🪧 gate,
+// so you have to remember them); on the normal road, with its few signs and no gates, until you know it
+export const askNow = (stats, code, signRoad) => !isKnown(stats, code) && !(signRoad && isStarted(stats, code));
 export function spawnSign(fam, y, rnd = Math.random, stats = {}, recent = []) {
   const codes = Object.keys(SIGNS).filter(c => SIGNS[c].fam === fam);
   const lanes = codes.filter(c => SIGNS[c].go), plates = codes.filter(c => !SIGNS[c].go);

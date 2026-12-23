@@ -4,7 +4,7 @@ import { buildQueue, dueCount, totals } from './srs.js';
 import { drawRoad, drawEvent, drawCar, sign, signSpots } from './draw.js';
 import { camera, drawScene, spots3d, is3D, setView } from './view3d.js';
 import { esc, links, ticketView, card, why, compare, mix, similar } from './ticket.js';
-import { SIGNS, FAMILIES, DIR, signRule, signQuestion, spawnSign, pass, isKnown, isStarted } from './signs.js';
+import { SIGNS, FAMILIES, DIR, signRule, signQuestion, spawnSign, pass, isKnown, isStarted, askNow } from './signs.js';
 import { history, signStats, recordSign, boxes, due, misses, answer, recheck, startLearn } from './progress.js';
 import { newSetup, learn, read } from './wheel.js';
 
@@ -167,14 +167,23 @@ function reward() {
 
 // 🪧 sign road: what did the sign you just passed mean? One you started first, then one you don't know yet. A wrong one is asked again at the next gate.
 const art = c => `<img class="sign-art" src="img/signs/${c}.png" alt="" onerror="this.remove()">`;
+// Signs with a low score are asked as you pass them (askNow in signs.js).
+const ROAD_SIGN = { yield: '2.3', zebra: '5.19.1', rail: '1.2', speed: '3.24' }; // normal road; STOP counts by stopping (signOf)
+function passSign(code) {
+  if (!paused && askNow(signStats, code, !!ROAD)) askSign(code);
+  else if (ROAD) passed.push(code);
+}
 function signQuiz(ev) {
   ev.done = true;
   const code = passed.find(c => isStarted(signStats, c)) ?? passed.find(c => !isKnown(signStats, c)) ?? passed.at(-1);
-  if (!code) return;
+  passed = [];
+  if (code) askSign(code);
+}
+function askSign(code) {
   const { names, right } = signQuestion(code);
   question(`<h2 class="sign">🪧 რას ნიშნავს ეს ნიშანი?</h2>${art(code)}`, names, i => {
     const ok = i === right;
-    recordSign(code, ok); passed = ok ? [] : [code];
+    recordSign(code, ok); if (!ok && ROAD) passed.push(code);
     if (ok) { reward(); return resume(); }
     run = 0; stats();
     const other = Object.keys(SIGNS).find(c => SIGNS[c].fam === SIGNS[code].fam && SIGNS[c].name === names[i]);
@@ -221,8 +230,9 @@ function update(dt) {
     nextY += type === 'speed' && !ROAD ? 600 : 900 + Math.random() * 600;
   }
   for (const ev of events) {
-    const r = ev.type === 'junction' ? pass(ev, prev, pos, carX) : ev.type === 'plate' ? void (prev < ev.y && pos >= ev.y && passed.push(ev.sign)) : ev.type === 'ticket' ? void (!ev.done && prev < ev.y && pos >= ev.y && (ROAD ? signQuiz : checkpoint)(ev)) : tick(ev, prev, pos, v, dt);
+    const r = ev.type === 'junction' ? pass(ev, prev, pos, carX) : ev.type === 'plate' ? void (prev < ev.y && pos >= ev.y && passSign(ev.sign)) : ev.type === 'ticket' ? void (!ev.done && prev < ev.y && pos >= ev.y && (ROAD ? signQuiz : checkpoint)(ev)) : tick(ev, prev, pos, v, dt);
     if (r === 'fine') { judged(ev.type, false); fine(ev); }
+    else if (!ROAD && ROAD_SIGN[ev.type] && prev < ev.y && pos >= ev.y) passSign(ROAD_SIGN[ev.type]);
     if (r === 'waste') { score -= 15; toast = 1.2; toastText = '−15 ზედმეტი გაჩერება'; toastRGB = '255,200,60'; stats(); }
     if (r === 'ok') {
       judged(ev.type, true);

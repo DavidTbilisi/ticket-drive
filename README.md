@@ -25,6 +25,7 @@ New and missed tickets shown after a mistake are asked the next day, in a checkp
 are linked to the tickets whose picture shows them, the other 83 appear in no ticket picture). Only prohibitory and mandatory signs make junctions. At a junction, be in the lane the sign allows
 (a 🧭 navigator suggests a direction the sign may forbid); a wrong lane pauses and shows that sign's tickets. Other signs stand by the road: tap them to learn.
 
+A sign you never got right, or missed last time, is asked as you pass it (`askNow` in `signs.js`). The normal road does the same for its give-way, crossing, railway and speed signs until you know them.
 Every 4th event is a 🪧 gate: it asks what a sign you just passed means (`signQuestion` in `signs.js`), and a wrong one is asked again at the next gate.
 Signs you got right last time come back until you know them, about 5 at a time (`SET` in `signs.js`), before many new ones start. Signs you know come rarely, and none of the last 3 signs repeats.
 
